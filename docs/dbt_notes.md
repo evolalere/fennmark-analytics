@@ -27,8 +27,8 @@ Decided once, applied to every `stg_` model:
 - **Tests at error severity by default.** `severity: warn` only where a failure is expected and
   explained: the `relationships` tests from orders and nps_surveys to customers (7 and 5 rows that
   point at removed duplicate customers, until week 7's stitching).
-- **Week 6 addenda (GA4).** (1) Views, with one exception: `stg_ga4__events` is a table
-  partitioned by `event_date` and clustered by `event_name, user_pseudo_id`, because a view
+- **Week 6 addenda (GA4).** (1) - Staging models are views, except the three GA4 models, which read the public sample and are tables.
+ `stg_ga4__events` is a table  partitioned by `event_date` and clustered by `event_name, user_pseudo_id`, because a view
   over 92 wildcard shards would re-scan the sample (~2 GB) on every downstream query and
   test; the deviation is set in the model's `config()` where it is visible. (2) Every GA4
   model filters `_table_suffix` from `ga4_start_date` / `ga4_end_date` in
@@ -317,6 +317,12 @@ Max `loaded_at` per table, run 2026-11-03:
 - **Late status events.** With the 2,226 late events held back, the history showed 1,514 illegal
   transitions of 19,540, 122 orders at placed, paid or returned, and 3 orders with no status at
   all (r3, r3b); after they landed, 0 of 21,766. Transition tests must allow for this.
+
+## Test checks (week 10)
+
+| t1 | Full build: GiB; seconds; result | under 10 (was 29.10); below 162; PASS=252 | 4.44; 127.78; PASS=252 WARN=0 | 24.66 GiB saved (85%) by building the two GA4 purchase models once as tables |
+| t1b | Largest nodes | the two purchase models | purchase_items 1.65, purchases 1.61, reconciliation 0.40 (was 1.97), events 0.18 | No test above 0.14 GiB |
+| t2 | Transactions; duplicate events; lines; transactions with lines | 4,451; 335; 13,218; 4,451 | 4,451; 335; 13,218; 4,451 | Views became tables; 1.6 GiB each per build, tests now read the tables |
 
 ## How product_category_overrides was built
 

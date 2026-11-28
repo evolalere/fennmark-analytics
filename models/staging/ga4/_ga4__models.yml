@@ -117,6 +117,7 @@ models:
       checkout fired. The 906 unidentified purchase events (883 '(not set)' + 23 NULL, 448
       of them empty placeholders) are excluded here and counted from stg_ga4__events.
       GA4 money is indicative; the backend orders table is the source of truth.
+      Table: as a view, every test re-read the 92 shards (dbt_notes.md, week 10).
     data_tests:
       - dbt_utils.expression_is_true:
           arguments:
@@ -176,6 +177,7 @@ models:
       the navigation breadcrumb the item was found through, not a product category; the
       canonical category is the backend's (stg_backend__products). Repeats the
       stg_ga4__purchases dedup rather than ref() it: one source per staging model.
+      Table: as a view, every test re-read the 92 shards (dbt_notes.md, week 10).
     columns:
       - name: purchase_item_key
         description: Surrogate over transaction_id + line_number.

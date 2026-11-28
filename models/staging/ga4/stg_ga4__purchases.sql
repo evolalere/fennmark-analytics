@@ -2,6 +2,8 @@
 -- first purchase event; purchase_event_count keeps the duplicates visible.
 -- GA4 money is indicative; the backend orders table is the source of truth.
 
+{{ config(materialized='table') }}
+
 with
 
 source as (

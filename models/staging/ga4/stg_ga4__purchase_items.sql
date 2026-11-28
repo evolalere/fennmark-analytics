@@ -4,6 +4,8 @@
 -- The first three CTEs repeat stg_ga4__purchases on purpose: one source per model, no
 -- ref() between staging models (dbt_notes.md). Week 9 may factor them into a macro.
 
+{{ config(materialized='table') }}
+
 with
 
 source as (
