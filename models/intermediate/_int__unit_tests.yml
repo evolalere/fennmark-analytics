@@ -1,0 +1,64 @@
+version: 2
+
+# Unit tests for the order lifecycle. Each test feeds a few hand-written status events into
+# int_backend__order_status_history and states the rows that must come out. No warehouse
+# data is read: only the model's logic is under test (docs/dbt_notes.md, week 10).
+
+unit_tests:
+
+  - name: status_history_full_lifecycle_is_legal
+    description: >
+      One order through every stage: placed, paid, shipped, delivered, returned, refunded.
+      Every transition is legal, each status is valid until the next begins, and only the
+      last row is current.
+    model: int_backend__order_status_history
+    given:
+      - input: ref('stg_backend__order_status_events')
+        rows:
+          - {event_id: e1, order_id: A, status: placed, event_at: "2020-11-02 10:00:00"}
+          - {event_id: e2, order_id: A, status: paid, event_at: "2020-11-02 10:05:00"}
+          - {event_id: e3, order_id: A, status: shipped, event_at: "2020-11-04 09:00:00"}
+          - {event_id: e4, order_id: A, status: delivered, event_at: "2020-11-07 14:00:00"}
+          - {event_id: e5, order_id: A, status: returned, event_at: "2020-11-10 11:00:00",
+             reason: wrong_size}
+          - {event_id: e6, order_id: A, status: refunded, event_at: "2020-11-12 16:00:00"}
+    expect:
+      rows:
+        - {event_id: e1, status_sequence: 1, previous_status: null, status: placed,
+           is_legal_transition: true, valid_from: "2020-11-02 10:00:00",
+           valid_to: "2020-11-02 10:05:00", is_current: false}
+        - {event_id: e2, status_sequence: 2, previous_status: placed, status: paid,
+           is_legal_transition: true, valid_from: "2020-11-02 10:05:00",
+           valid_to: "2020-11-04 09:00:00", is_current: false}
+        - {event_id: e3, status_sequence: 3, previous_status: paid, status: shipped,
+           is_legal_transition: true, valid_from: "2020-11-04 09:00:00",
+           valid_to: "2020-11-07 14:00:00", is_current: false}
+        - {event_id: e4, status_sequence: 4, previous_status: shipped, status: delivered,
+           is_legal_transition: true, valid_from: "2020-11-07 14:00:00",
+           valid_to: "2020-11-10 11:00:00", is_current: false}
+        - {event_id: e5, status_sequence: 5, previous_status: delivered, status: returned,
+           is_legal_transition: true, valid_from: "2020-11-10 11:00:00",
+           valid_to: "2020-11-12 16:00:00", is_current: false}
+        - {event_id: e6, status_sequence: 6, previous_status: returned, status: refunded,
+           is_legal_transition: true, valid_from: "2020-11-12 16:00:00", valid_to: null,
+           is_current: true}
+
+  - name: status_history_placed_paid_tie_reads_placed_first
+    description: >
+      160 orders are placed and paid at the same instant. The fixture lists paid BEFORE placed
+      on purpose: the model must still read placed then paid, because status_rank breaks the
+      tie, and placed gets a zero-length interval.
+    model: int_backend__order_status_history
+    given:
+      - input: ref('stg_backend__order_status_events')
+        rows:
+          - {event_id: e2, order_id: B, status: paid, event_at: "2020-11-03 08:30:00"}
+          - {event_id: e1, order_id: B, status: placed, event_at: "2020-11-03 08:30:00"}
+    expect:
+      rows:
+        - {event_id: e1, status_sequence: 1, previous_status: null, status: placed,
+           is_legal_transition: true, valid_to: "2020-11-03 08:30:00", is_current: false}
+        - {event_id: e2, status_sequence: 2, previous_status: placed, status: paid,
+           is_legal_transition: true, valid_to: null, is_current: true}
+
+           
