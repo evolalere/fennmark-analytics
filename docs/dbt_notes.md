@@ -323,7 +323,40 @@ Max `loaded_at` per table, run 2026-11-03:
 | t1 | Full build: GiB; seconds; result | under 10 (was 29.10); below 162; PASS=252 | 4.44; 127.78; PASS=252 WARN=0 | 24.66 GiB saved (85%) by building the two GA4 purchase models once as tables |
 | t1b | Largest nodes | the two purchase models | purchase_items 1.65, purchases 1.61, reconciliation 0.40 (was 1.97), events 0.18 | No test above 0.14 GiB |
 | t2 | Transactions; duplicate events; lines; transactions with lines | 4,451; 335; 13,218; 4,451 | 4,451; 335; 13,218; 4,451 | Views became tables; 1.6 GiB each per build, tests now read the tables |
-| u1 | Unit tests on int_backend__order_status_history: full lifecycle; placed/paid tie | PASS=2 | PASS=2 | Tie fixture lists paid first; status_rank still orders placed first |
+| u1 | Unit tests on int_backend__order_status_history: lifecycle; tie; six illegal transitions; late event | PASS=4 | PASS=4 | 20 fixture events, 5 flagged illegal; none of these cases exist in the data |
+| u2 | Unit tests on fct_orders: ever-cancelled; refunds beside revenue; one row per order and period flag | PASS=3 | PASS=3 | 7 unit tests in total; each run about 9 s, no table data read |
+
+### Deliberate bugs (2026-11-30)
+
+**Bug 1.** `and has_paid_event` removed from the cancelled → refunded rule in
+int_backend__order_status_history. `dbt build --select int_backend__order_status_history+`:
+
+```
+[ERROR]: in unit_test status_history_flags_illegal_transitions
+@@ ,event_id,is_legal_transition
+   ,d2      ,True
+→  ,d3      ,False→True
+   ,e1      ,True
+Done. PASS=1 WARN=0 ERROR=1 SKIP=84 NO-OP=0 REUSED=0 TOTAL=86
+```
+
+A refund on an order that was never paid was accepted as legal. The model and everything
+downstream (84 nodes) were skipped. No data test would have failed: the data has no such order.
+
+**Bug 2.** `is_cancelled` in fct_orders read from `current_status = 'cancelled'` instead of
+`cancelled_at is not null`. `dbt test --select "fct_orders,test_type:unit"`:
+
+```
+[ERROR]: in unit_test fct_orders_cancelled_means_ever_cancelled
+@@ ,order_id,current_status,is_cancelled,is_delivered,...
+   ,O2      ,cancelled     ,True        ,False       ,...
+→  ,O3      ,refunded      ,True→False  ,False       ,...
+Done. PASS=2 WARN=0 ERROR=1 SKIP=0 NO-OP=0 REUSED=0 TOTAL=3
+```
+
+A paid-then-cancelled order stopped counting as cancelled: 138 orders on the real data.
+
+Both reverted; `dbt test --select test_type:unit` ends PASS=7.
 
 ## How product_category_overrides was built
 

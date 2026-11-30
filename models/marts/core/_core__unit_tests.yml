@@ -1,0 +1,153 @@
+version: 2
+
+# Unit tests for the cancellation and refund logic in fct_orders. The status history is given
+# as it leaves int_backend__order_status_history, so only the mart's own pivot, joins and
+# flags are under test. Inputs a test does not need are given as empty (rows: []).
+
+unit_tests:
+
+  - name: fct_orders_cancelled_means_ever_cancelled
+    description: >
+      is_cancelled reads the cancelled milestone, not the current status. O1 was delivered.
+      O2 was cancelled unpaid and still shows cancelled. O3 was paid, cancelled and refunded:
+      its current status is refunded, and it must still count as cancelled (138 such orders
+      in the data; 428 cancelled in total, 290 of them still showing cancelled).
+    model: fct_orders
+    overrides:
+      vars: {reporting_start_date: "2020-11-01", reporting_end_date: "2021-01-31"}
+    given:
+      - input: ref('stg_backend__orders')
+        rows:
+          - {order_id: O1, customer_id: C1, placed_at: "2020-11-02 10:00:00", gross_revenue: 50,
+             discount_amount: 0, net_revenue: 50}
+          - {order_id: O2, customer_id: C2, placed_at: "2020-11-03 10:00:00", gross_revenue: 80,
+             discount_amount: 0, net_revenue: 80}
+          - {order_id: O3, customer_id: C3, placed_at: "2020-11-04 10:00:00", gross_revenue: 20,
+             discount_amount: 0, net_revenue: 20}
+      - input: ref('int_backend__order_status_history')
+        rows:
+          - {order_id: O1, status: placed, valid_from: "2020-11-02 10:00:00", is_current: false}
+          - {order_id: O1, status: paid, valid_from: "2020-11-02 10:05:00", is_current: false}
+          - {order_id: O1, status: shipped, valid_from: "2020-11-04 10:00:00", is_current: false}
+          - {order_id: O1, status: delivered, valid_from: "2020-11-07 10:00:00", is_current: true}
+          - {order_id: O2, status: placed, valid_from: "2020-11-03 10:00:00", is_current: false}
+          - {order_id: O2, status: cancelled, valid_from: "2020-11-05 10:00:00", is_current: true,
+             reason: payment_failed}
+          - {order_id: O3, status: placed, valid_from: "2020-11-04 10:00:00", is_current: false}
+          - {order_id: O3, status: paid, valid_from: "2020-11-04 10:10:00", is_current: false}
+          - {order_id: O3, status: cancelled, valid_from: "2020-11-04 12:10:00", is_current: false,
+             reason: customer_request}
+          - {order_id: O3, status: refunded, valid_from: "2020-11-06 12:10:00", is_current: true}
+      - input: ref('stg_backend__refunds')
+        rows:
+          - {refund_id: RF1, order_id: O3, refund_amount: 20}
+      - input: ref('int_backend__customer_identity_map')
+        rows: []
+      - input: ref('int_reconciliation__ga4_vs_backend')
+        rows: []
+      - input: ref('stg_backend__order_items')
+        rows: []
+    expect:
+      rows:
+        - {order_id: O1, current_status: delivered, is_cancelled: false, is_delivered: true,
+           cancelled_at: null, cancellation_reason: null, days_to_deliver: 5}
+        - {order_id: O2, current_status: cancelled, is_cancelled: true, is_delivered: false,
+           cancelled_at: "2020-11-05 10:00:00", cancellation_reason: payment_failed,
+           days_to_deliver: null}
+        - {order_id: O3, current_status: refunded, is_cancelled: true, is_delivered: false,
+           cancelled_at: "2020-11-04 12:10:00", cancellation_reason: customer_request,
+           days_to_deliver: null}
+
+  - name: fct_orders_refunds_are_summed_beside_revenue
+    description: >
+      Refunds are added up per order and reported beside revenue, never netted into it. O4 has
+      two refunds; O5 has none and must read 0, not NULL; O6 is one of the deliberate bad
+      refunds (refunded while still shipped): the mart shows it as it is and does not hide it.
+    model: fct_orders
+    overrides:
+      vars: {reporting_start_date: "2020-11-01", reporting_end_date: "2021-01-31"}
+    given:
+      - input: ref('stg_backend__orders')
+        rows:
+          - {order_id: O4, customer_id: C4, placed_at: "2020-11-10 10:00:00", gross_revenue: 100,
+             discount_amount: 10, net_revenue: 90}
+          - {order_id: O5, customer_id: C5, placed_at: "2020-11-11 10:00:00", gross_revenue: 40,
+             discount_amount: 0, net_revenue: 40}
+          - {order_id: O6, customer_id: C6, placed_at: "2020-11-12 10:00:00", gross_revenue: 30,
+             discount_amount: 0, net_revenue: 30}
+      - input: ref('stg_backend__refunds')
+        rows:
+          - {refund_id: RF1, order_id: O4, refund_amount: 10.00}
+          - {refund_id: RF2, order_id: O4, refund_amount: 5.50}
+          - {refund_id: RF3, order_id: O6, refund_amount: 30.00}
+      - input: ref('int_backend__order_status_history')
+        rows:
+          - {order_id: O4, status: delivered, valid_from: "2020-11-15 10:00:00", is_current: false}
+          - {order_id: O4, status: returned, valid_from: "2020-11-20 10:00:00", is_current: false}
+          - {order_id: O4, status: refunded, valid_from: "2020-11-22 10:00:00", is_current: true}
+          - {order_id: O5, status: delivered, valid_from: "2020-11-16 10:00:00", is_current: true}
+          - {order_id: O6, status: shipped, valid_from: "2020-11-14 10:00:00", is_current: true}
+      - input: ref('int_backend__customer_identity_map')
+        rows: []
+      - input: ref('int_reconciliation__ga4_vs_backend')
+        rows: []
+      - input: ref('stg_backend__order_items')
+        rows: []
+    expect:
+      rows:
+        - {order_id: O4, net_revenue: 90, refunded_amount: 15.50, current_status: refunded,
+           is_returned: true, is_cancelled: false}
+        - {order_id: O5, net_revenue: 40, refunded_amount: 0, current_status: delivered,
+           is_returned: false, is_cancelled: false}
+        - {order_id: O6, net_revenue: 30, refunded_amount: 30.00, current_status: shipped,
+           is_returned: false, is_cancelled: false}
+
+  - name: fct_orders_one_row_per_order_and_period_flag
+    description: >
+      O7 has three lines, two refunds and four status events and must still be exactly one row
+      (the joins cannot fan out). It was placed through a duplicate customer id, D1, which
+      resolves to C1. O7 is placed in the last hour of the reporting period; O8, ten minutes
+      into 1 February, is outside it. Both belong to C1, so they number 1 and 2.
+    model: fct_orders
+    overrides:
+      vars: {reporting_start_date: "2020-11-01", reporting_end_date: "2021-01-31"}
+    given:
+      - input: ref('stg_backend__orders')
+        rows:
+          - {order_id: O7, customer_id: D1, placed_at: "2021-01-31 23:30:00", gross_revenue: 60,
+             discount_amount: 0, net_revenue: 60, is_backend_only: false}
+          - {order_id: O8, customer_id: C1, placed_at: "2021-02-01 00:10:00", gross_revenue: 25,
+             discount_amount: 0, net_revenue: 25, is_backend_only: true}
+      - input: ref('int_backend__customer_identity_map')
+        rows:
+          - {source_customer_id: C1, customer_id: C1, is_canonical: true}
+          - {source_customer_id: D1, customer_id: C1, is_canonical: false}
+      - input: ref('stg_backend__order_items')
+        rows:
+          - {order_item_id: O7-1, order_id: O7, quantity: 1}
+          - {order_item_id: O7-2, order_id: O7, quantity: 2}
+          - {order_item_id: O7-3, order_id: O7, quantity: 3}
+          - {order_item_id: O8-1, order_id: O8, quantity: 1}
+      - input: ref('stg_backend__refunds')
+        rows:
+          - {refund_id: RF1, order_id: O7, refund_amount: 12}
+          - {refund_id: RF2, order_id: O7, refund_amount: 8}
+      - input: ref('int_backend__order_status_history')
+        rows:
+          - {order_id: O7, status: placed, valid_from: "2021-01-31 23:30:00", is_current: false}
+          - {order_id: O7, status: paid, valid_from: "2021-01-31 23:35:00", is_current: false}
+          - {order_id: O7, status: shipped, valid_from: "2021-02-02 10:00:00", is_current: false}
+          - {order_id: O7, status: delivered, valid_from: "2021-02-05 10:00:00", is_current: true}
+          - {order_id: O8, status: placed, valid_from: "2021-02-01 00:10:00", is_current: true}
+      - input: ref('int_reconciliation__ga4_vs_backend')
+        rows:
+          - {order_id: O7, is_in_backend: true, reconciliation_category: matched}
+          - {order_id: O8, is_in_backend: true, reconciliation_category: backend_only}
+    expect:
+      rows:
+        - {order_id: O7, customer_id: C1, order_date: "2021-01-31", order_week: "2021-01-25",
+           line_count: 3, unit_count: 6, refunded_amount: 20, reconciliation_category: matched,
+           is_in_reporting_period: true, customer_order_number: 1}
+        - {order_id: O8, customer_id: C1, order_date: "2021-02-01", order_week: "2021-02-01",
+           line_count: 1, unit_count: 1, refunded_amount: 0, reconciliation_category: backend_only,
+           is_in_reporting_period: false, customer_order_number: 2}

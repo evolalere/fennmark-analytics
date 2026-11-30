@@ -61,4 +61,89 @@ unit_tests:
         - {event_id: e2, status_sequence: 2, previous_status: placed, status: paid,
            is_legal_transition: true, valid_to: null, is_current: true}
 
-           
+  - name: status_history_flags_illegal_transitions
+    description: >
+      One order per rule in domain_spec section 4. C skips payment; D is refunded without ever
+      being paid; E is the legal twin of D (paid, cancelled, refunded); F is cancelled after
+      delivery; G moves on after refunded, which is terminal; H does not start with placed.
+      The model labels, it never filters: every event comes out, flagged.
+    model: int_backend__order_status_history
+    given:
+      - input: ref('stg_backend__order_status_events')
+        rows:
+          - {event_id: c1, order_id: C, status: placed, event_at: "2020-11-05 10:00:00"}
+          - {event_id: c2, order_id: C, status: shipped, event_at: "2020-11-06 10:00:00"}
+          - {event_id: d1, order_id: D, status: placed, event_at: "2020-11-05 10:00:00"}
+          - {event_id: d2, order_id: D, status: cancelled, event_at: "2020-11-07 10:00:00",
+             reason: payment_failed}
+          - {event_id: d3, order_id: D, status: refunded, event_at: "2020-11-09 10:00:00"}
+          - {event_id: e1, order_id: E, status: placed, event_at: "2020-11-05 10:00:00"}
+          - {event_id: e2, order_id: E, status: paid, event_at: "2020-11-05 10:10:00"}
+          - {event_id: e3, order_id: E, status: cancelled, event_at: "2020-11-05 15:00:00",
+             reason: customer_request}
+          - {event_id: e4, order_id: E, status: refunded, event_at: "2020-11-07 15:00:00"}
+          - {event_id: f1, order_id: F, status: placed, event_at: "2020-11-05 10:00:00"}
+          - {event_id: f2, order_id: F, status: paid, event_at: "2020-11-05 10:10:00"}
+          - {event_id: f3, order_id: F, status: shipped, event_at: "2020-11-06 10:00:00"}
+          - {event_id: f4, order_id: F, status: delivered, event_at: "2020-11-09 10:00:00"}
+          - {event_id: f5, order_id: F, status: cancelled, event_at: "2020-11-10 10:00:00",
+             reason: customer_request}
+          - {event_id: g1, order_id: G, status: placed, event_at: "2020-11-05 10:00:00"}
+          - {event_id: g2, order_id: G, status: paid, event_at: "2020-11-05 10:10:00"}
+          - {event_id: g3, order_id: G, status: cancelled, event_at: "2020-11-05 15:00:00",
+             reason: out_of_stock}
+          - {event_id: g4, order_id: G, status: refunded, event_at: "2020-11-07 15:00:00"}
+          - {event_id: g5, order_id: G, status: shipped, event_at: "2020-11-08 15:00:00"}
+          - {event_id: h1, order_id: H, status: paid, event_at: "2020-11-05 10:00:00"}
+    expect:
+      rows:
+        - {event_id: c1, is_legal_transition: true}
+        - {event_id: c2, is_legal_transition: false}
+        - {event_id: d1, is_legal_transition: true}
+        - {event_id: d2, is_legal_transition: true}
+        - {event_id: d3, is_legal_transition: false}
+        - {event_id: e1, is_legal_transition: true}
+        - {event_id: e2, is_legal_transition: true}
+        - {event_id: e3, is_legal_transition: true}
+        - {event_id: e4, is_legal_transition: true}
+        - {event_id: f1, is_legal_transition: true}
+        - {event_id: f2, is_legal_transition: true}
+        - {event_id: f3, is_legal_transition: true}
+        - {event_id: f4, is_legal_transition: true}
+        - {event_id: f5, is_legal_transition: false}
+        - {event_id: g1, is_legal_transition: true}
+        - {event_id: g2, is_legal_transition: true}
+        - {event_id: g3, is_legal_transition: true}
+        - {event_id: g4, is_legal_transition: true}
+        - {event_id: g5, is_legal_transition: false}
+        - {event_id: h1, is_legal_transition: false}
+
+  - name: status_history_late_event_sits_in_its_true_position
+    description: >
+      The shipped event was loaded three days late, after delivered had already arrived. The
+      history is ordered by when things happened (event_at), not by when they were loaded, so
+      shipped is third, delivered is fourth and legal, and the lateness flag passes through.
+    model: int_backend__order_status_history
+    given:
+      - input: ref('stg_backend__order_status_events')
+        rows:
+          - {event_id: e1, order_id: L, status: placed, event_at: "2020-12-01 10:00:00",
+             loaded_at: "2020-12-01 10:10:00", is_late_arriving: false}
+          - {event_id: e2, order_id: L, status: paid, event_at: "2020-12-01 10:20:00",
+             loaded_at: "2020-12-01 10:30:00", is_late_arriving: false}
+          - {event_id: e4, order_id: L, status: delivered, event_at: "2020-12-04 12:00:00",
+             loaded_at: "2020-12-04 12:10:00", is_late_arriving: false}
+          - {event_id: e3, order_id: L, status: shipped, event_at: "2020-12-02 09:00:00",
+             loaded_at: "2020-12-05 09:00:00", is_late_arriving: true}
+    expect:
+      rows:
+        - {event_id: e1, status_sequence: 1, is_legal_transition: true, is_late_arriving: false,
+           is_current: false}
+        - {event_id: e2, status_sequence: 2, is_legal_transition: true, is_late_arriving: false,
+           is_current: false}
+        - {event_id: e3, status_sequence: 3, is_legal_transition: true, is_late_arriving: true,
+           is_current: false}
+        - {event_id: e4, status_sequence: 4, is_legal_transition: true, is_late_arriving: false,
+           is_current: true}
+
+  
