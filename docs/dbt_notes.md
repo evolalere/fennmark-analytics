@@ -368,6 +368,20 @@ A paid-then-cancelled order stopped counting as cancelled: 138 orders on the rea
 
 Both reverted; `dbt test --select test_type:unit` ends PASS=7.
 
+**Bug 3.** Raw loaded without the 2,226 late status events (`--early-state`):
+assert_no_illegal_status_transitions FAIL 1513; PASS after restore (r2: 5,458 / 628 / 21,766).
+
+**Bug 4.** Undeclared column added to fct_orders. `dbt run --select fct_orders`:
+
+```
+This model has an enforced contract that failed.
+| column_name           | definition_type | contract_type | mismatch_reason     |
+| revenue_after_refunds | NUMERIC         |               | missing in contract |
+Done. PASS=0 WARN=0 ERROR=1 SKIP=0 NO-OP=0 REUSED=0 TOTAL=1
+```
+
+The table was not replaced. Reverted; fct_orders builds, PASS=1.
+
 ## How product_category_overrides was built
 
 Two passes against `fm_raw.products`:
