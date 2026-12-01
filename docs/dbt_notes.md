@@ -327,6 +327,9 @@ Max `loaded_at` per table, run 2026-11-03:
 | t3b | Orders refunded above the net amount paid | n/a | 6, each refunded exactly gross; excess = order discount, 38.88 in total | Generator refunds goods value and ignores the order discount |
 | t4 | Status rows; illegal; loaded through; not yet settled; illegal settled | 21,766; 0; n/a; small; 0 | 21,766; 0; 2021-03-06 16:09; 0; 0 | No event in the 3 days before the newest load |
 | s1 | Singular tests: refund <= gross; refund grounds; settled transitions; every GA4 day | PASS=3 WARN=1 | PASS=3 WARN=1 | Warning is the 5 known refunds on shipped orders, stored in dbt_dev_dbt_test__audit |
+| s2 | Transition test with late events held back; after restore | FAIL about 1,500; PASS | FAIL 1,513; PASS | Week 9 counted 1,514; the 3-day cutoff left out one unsettled event |
+| k1 | Contracts on the nine marts: columns; build | 169 columns; all build | 169 (fct_orders 36); marts PASS=87 WARN=1 (9 tables, 76 data tests, 3 unit tests) | Types read from INFORMATION_SCHEMA (t5); every money column is numeric |
+| k1b | Log warning on numeric columns without precision/scale | n/a | 17 columns on 6 models | Harmless on BigQuery (bare numeric is 38,9); left as is |
 
 ## Unit tests
 

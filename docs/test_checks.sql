@@ -85,3 +85,23 @@ select
 from history
 cross join high_water_mark;
 
+-- t5 · the contract's column list, read from the warehouse as paste-ready yml lines
+select
+    table_name,
+    ordinal_position,
+    concat('      - name: ', column_name, '\n        data_type: ', lower(data_type)) as yml_lines
+from dbt_dev_marts.INFORMATION_SCHEMA.COLUMNS
+where table_name in (
+    'fct_orders', 'fct_order_items', 'dim_customers', 'dim_products',
+    'fct_sessions', 'fct_returns', 'fct_nps',
+    'agg_repeat_purchase_cohorts', 'agg_retention_cohorts'
+)
+order by table_name, ordinal_position;
+
+-- t5b · how many columns each contract has to list
+select
+    table_name,
+    count(*)                                                    as column_count
+from dbt_dev_marts.INFORMATION_SCHEMA.COLUMNS
+group by table_name
+order by table_name;

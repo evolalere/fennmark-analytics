@@ -8,6 +8,9 @@ models:
       order so that a rate by category has lines in both numerator and denominator.
       return_line_number = 1 gives one row per return request. Refund amounts are not here
       (they would repeat per line); they are on fct_orders.refunded_amount.
+    config:
+      contract:
+        enforced: true
     data_tests:
       - dbt_utils.equal_rowcount:
           arguments:
@@ -19,11 +22,16 @@ models:
             expression: "days_from_delivery >= 0"
     columns:
       - name: return_line_id
+        data_type: string
+        constraints:
+          - type: not_null
         description: Surrogate of return_id + order_item_id.
         data_tests: [unique, not_null]
       - name: return_id
+        data_type: string
         data_tests: [not_null]
       - name: order_item_id
+        data_type: string
         data_tests:
           - not_null
           - relationships:
@@ -31,25 +39,55 @@ models:
                 to: ref('fct_order_items')
                 field: order_item_id
       - name: product_id
+        data_type: string
         data_tests:
           - relationships:
               arguments:
                 to: ref('dim_products')
                 field: product_id
       - name: reason
+        data_type: string
         data_tests:
           - accepted_values:
               arguments:
                 values: ['wrong_size', 'damaged', 'not_as_described', 'changed_mind']
       - name: is_accepted
+        data_type: bool
         description: A refused request produces no status event and no refund.
         data_tests: [not_null]
+      - name: return_line_number
+        data_type: int64
+      - name: order_id
+        data_type: string
+      - name: customer_id
+        data_type: string
+      - name: requested_at
+        data_type: timestamp
+      - name: return_date
+        data_type: date
+      - name: delivered_at
+        data_type: timestamp
+      - name: days_from_delivery
+        data_type: int64
+      - name: channel
+        data_type: string
+      - name: returned_quantity
+        data_type: int64
+      - name: returned_amount
+        data_type: numeric
+      - name: is_whole_order_return
+        data_type: bool
+      - name: is_in_reporting_period
+        data_type: bool
 
   - name: fct_nps
     description: >
       What is NPS by delivery month, and does it move with shipping time?
       One row per survey sent. nps_category: promoter 9-10, passive 7-8, detractor 0-6, NULL
       when unanswered. NPS = avg(nps_points) over answered surveys.
+    config:
+      contract:
+        enforced: true
     data_tests:
       - dbt_utils.equal_rowcount:
           arguments:
@@ -59,8 +97,12 @@ models:
             expression: "(nps_category is null) = (not has_responded)"
     columns:
       - name: survey_id
+        data_type: string
+        constraints:
+          - type: not_null
         data_tests: [unique, not_null]
       - name: order_id
+        data_type: string
         data_tests:
           - not_null
           - relationships:
@@ -68,6 +110,7 @@ models:
                 to: ref('fct_orders')
                 field: order_id
       - name: customer_id
+        data_type: string
         data_tests:
           - not_null
           - relationships:
@@ -75,17 +118,39 @@ models:
                 to: ref('dim_customers')
                 field: customer_id
       - name: delivered_at
+        data_type: timestamp
         description: Surveys go to delivered orders only, so this is never NULL.
         data_tests: [not_null]
       - name: nps_category
+        data_type: string
         data_tests:
           - accepted_values:
               arguments:
                 values: ['promoter', 'passive', 'detractor']
       - name: nps_points
+        data_type: int64
         description: 100 promoter, 0 passive, -100 detractor; NULL when unanswered.
       - name: days_in_transit
+        data_type: int64
         description: Whole days from shipped to delivered (the carrier leg). NPS steps down above 5 (m10c).
+      - name: sent_at
+        data_type: timestamp
+      - name: responded_at
+        data_type: timestamp
+      - name: delivery_month
+        data_type: date
+      - name: channel
+        data_type: string
+      - name: days_to_deliver
+        data_type: int64
+      - name: delivery_time_band
+        data_type: string
+      - name: score
+        data_type: int64
+      - name: has_responded
+        data_type: bool
+      - name: is_in_reporting_period
+        data_type: bool
 
   - name: fct_sessions
     description: >
@@ -94,14 +159,21 @@ models:
       where there is one. has_* flags are each step on its own (open funnel); funnel_depth
       counts steps reached in order (closed funnel) and is what a funnel chart reads.
       first_touch_* is user-level acquisition, not session attribution. Partitioned by session_date.
+    config:
+      contract:
+        enforced: true
     data_tests:
       - dbt_utils.equal_rowcount:
           arguments:
             compare_model: ref('int_ga4__sessions')
     columns:
       - name: session_key
+        data_type: string
+        constraints:
+          - type: not_null
         data_tests: [unique, not_null]
       - name: customer_id
+        data_type: string
         description: NULL when the cookie never became a customer (most sessions).
         data_tests:
           - relationships:
@@ -109,13 +181,16 @@ models:
                 to: ref('dim_customers')
                 field: customer_id
       - name: session_date
+        data_type: date
         data_tests: [not_null]
       - name: device_category
+        data_type: string
         data_tests:
           - accepted_values:
               arguments:
                 values: ['desktop', 'mobile', 'tablet']
       - name: funnel_depth
+        data_type: int64
         description: >
           0 no item viewed, 1 viewed, 2 added to cart, 3 began checkout, 4 purchased;
           each step requires the ones before it.
@@ -127,7 +202,56 @@ models:
                 values: [0, 1, 2, 3, 4]
                 quote: false
       - name: is_abandoned_checkout
+        data_type: bool
         description: begin_checkout without a purchase in the same session (abandonment proxy).
+      - name: user_pseudo_id
+        data_type: string
+      - name: session_week
+        data_type: date
+      - name: session_start_at
+        data_type: timestamp
+      - name: session_end_at
+        data_type: timestamp
+      - name: session_duration_seconds
+        data_type: int64
+      - name: ga_session_number
+        data_type: int64
+      - name: country
+        data_type: string
+      - name: landing_page
+        data_type: string
+      - name: first_touch_source
+        data_type: string
+      - name: first_touch_medium
+        data_type: string
+      - name: first_touch_campaign
+        data_type: string
+      - name: event_count
+        data_type: int64
+      - name: page_view_count
+        data_type: int64
+      - name: engagement_time_msec
+        data_type: int64
+      - name: transaction_count
+        data_type: int64
+      - name: has_view_item
+        data_type: bool
+      - name: has_add_to_cart
+        data_type: bool
+      - name: has_begin_checkout
+        data_type: bool
+      - name: has_purchase
+        data_type: bool
+      - name: is_engaged
+        data_type: bool
+      - name: is_first_session
+        data_type: bool
+      - name: has_session_start_event
+        data_type: bool
+      - name: is_known_customer
+        data_type: bool
+      - name: has_identified_purchase
+        data_type: bool
 
   - name: agg_repeat_purchase_cohorts
     description: >
@@ -135,6 +259,9 @@ models:
       One row per cohort_week x weeks_since_first_order. Counts only; the rate is
       active_customers / cohort_size. Compare only cells where is_complete_period.
       A missing row means zero active customers.
+    config:
+      contract:
+        enforced: true
     data_tests:
       - dbt_utils.expression_is_true:
           arguments:
@@ -146,13 +273,29 @@ models:
             where: "weeks_since_first_order = 0"
     columns:
       - name: cohort_period_id
+        data_type: string
+        constraints:
+          - type: not_null
         data_tests: [unique, not_null]
+      - name: cohort_week
+        data_type: date
+      - name: weeks_since_first_order
+        data_type: int64
+      - name: cohort_size
+        data_type: int64
+      - name: active_customers
+        data_type: int64
+      - name: is_complete_period
+        data_type: bool
 
   - name: agg_retention_cohorts
     description: >
       Of the visitors whose first-ever session was in week W, how many came back n weeks later?
       One row per cohort_week x weeks_since_first_session, new visitors only. A visitor is a
       cookie, not a person. Compare only cells where is_complete_period.
+    config:
+      contract:
+        enforced: true
     data_tests:
       - dbt_utils.expression_is_true:
           arguments:
@@ -164,4 +307,17 @@ models:
             where: "weeks_since_first_session = 0"
     columns:
       - name: cohort_period_id
+        data_type: string
+        constraints:
+          - type: not_null
         data_tests: [unique, not_null]
+      - name: cohort_week
+        data_type: date
+      - name: weeks_since_first_session
+        data_type: int64
+      - name: cohort_size
+        data_type: int64
+      - name: active_visitors
+        data_type: int64
+      - name: is_complete_period
+        data_type: bool

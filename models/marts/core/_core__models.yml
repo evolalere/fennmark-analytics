@@ -9,6 +9,9 @@ models:
       reconciliation_category comes from int_reconciliation__ga4_vs_backend. Revenue is in the
       order's own currency: filter on has_currency_mismatch before summing. All orders are kept;
       is_in_reporting_period marks the 2020-11-01 to 2021-01-31 window (docs/decisions.md).
+    config:
+      contract:
+        enforced: true
     data_tests:
       - dbt_utils.equal_rowcount:
           arguments:
@@ -26,8 +29,12 @@ models:
             where: "is_delivered"
     columns:
       - name: order_id
+        data_type: string
+        constraints:
+          - type: not_null
         data_tests: [unique, not_null]
       - name: customer_id
+        data_type: string
         description: Canonical customer (duplicate ids resolved through the identity map).
         data_tests:
           - not_null
@@ -36,22 +43,28 @@ models:
                 to: ref('dim_customers')
                 field: customer_id
       - name: order_date
+        data_type: date
         description: UTC date of placed_at.
         data_tests: [not_null]
       - name: order_week
+        data_type: date
         description: Monday of the order's week. The first is 2020-11-02 (no orders on Sunday 1 Nov).
       - name: channel
+        data_type: string
         data_tests:
           - accepted_values:
               arguments:
                 values: ['web', 'app', 'phone']
       - name: net_revenue
+        data_type: numeric
         description: gross_revenue minus discount_amount, in the order's currency. Not reduced by refunds.
       - name: refunded_amount
+        data_type: numeric
         description: >
           Sum of refunds on the order; 0 if none. 5 orders carry a refund while still
           'shipped' (deliberate, week 10).
       - name: current_status
+        data_type: string
         description: Status of the latest status event. Orders carry no status column of their own.
         data_tests:
           - not_null
@@ -59,10 +72,13 @@ models:
               arguments:
                 values: ['placed', 'paid', 'shipped', 'delivered', 'cancelled', 'returned', 'refunded']
       - name: days_to_deliver
+        data_type: int64
         description: Whole days from placed_at to delivered_at; NULL if not delivered.
       - name: days_in_transit
+        data_type: int64
         description: Whole days from shipped_at to delivered_at (the carrier leg); NULL if not delivered.
       - name: reconciliation_category
+        data_type: string
         description: matched (GA4 saw the purchase) or backend_only (it did not).
         data_tests:
           - not_null
@@ -70,13 +86,60 @@ models:
               arguments:
                 values: ['matched', 'backend_only']
       - name: is_cancelled
+        data_type: bool
         description: The order has a cancelled event, paid or not. Revenue questions exclude these.
       - name: is_in_reporting_period
+        data_type: bool
         description: order_date within reporting_start_date and reporting_end_date (dbt_project.yml vars).
         data_tests: [not_null]
       - name: customer_order_number
+        data_type: int64
         description: 1 for the customer's first order placed, counting up; cancelled orders included.
         data_tests: [not_null]
+      - name: placed_at
+        data_type: timestamp
+      - name: payment_method
+        data_type: string
+      - name: shipping_country
+        data_type: string
+      - name: currency
+        data_type: string
+      - name: gross_revenue
+        data_type: numeric
+      - name: discount_amount
+        data_type: numeric
+      - name: line_count
+        data_type: int64
+      - name: unit_count
+        data_type: int64
+      - name: paid_at
+        data_type: timestamp
+      - name: shipped_at
+        data_type: timestamp
+      - name: delivered_at
+        data_type: timestamp
+      - name: cancelled_at
+        data_type: timestamp
+      - name: returned_at
+        data_type: timestamp
+      - name: refunded_at
+        data_type: timestamp
+      - name: cancellation_reason
+        data_type: string
+      - name: ga4_purchase_revenue
+        data_type: numeric
+      - name: revenue_delta_reason
+        data_type: string
+      - name: is_delivered
+        data_type: bool
+      - name: is_returned
+        data_type: bool
+      - name: has_discount
+        data_type: bool
+      - name: is_backend_only
+        data_type: bool
+      - name: has_currency_mismatch
+        data_type: bool
 
   - name: fct_order_items
     description: >
@@ -85,6 +148,9 @@ models:
       margin_amount = line_revenue - cost_price x quantity. Order-level discounts are not
       allocated to lines, so line revenue does not sum to order net revenue: revenue questions
       go to fct_orders, product and margin questions come here.
+    config:
+      contract:
+        enforced: true
     data_tests:
       - dbt_utils.equal_rowcount:
           arguments:
@@ -94,8 +160,12 @@ models:
             expression: "cost_amount >= 0 and margin_amount = line_revenue - cost_amount"
     columns:
       - name: order_item_id
+        data_type: string
+        constraints:
+          - type: not_null
         data_tests: [unique, not_null]
       - name: order_id
+        data_type: string
         data_tests:
           - not_null
           - relationships:
@@ -103,6 +173,7 @@ models:
                 to: ref('fct_orders')
                 field: order_id
       - name: product_id
+        data_type: string
         data_tests:
           - not_null
           - relationships:
@@ -110,6 +181,7 @@ models:
                 to: ref('dim_products')
                 field: product_id
       - name: customer_id
+        data_type: string
         description: Canonical customer, from fct_orders.
         data_tests:
           - relationships:
@@ -117,9 +189,36 @@ models:
                 to: ref('dim_customers')
                 field: customer_id
       - name: margin_amount
+        data_type: numeric
         description: >
           Can be negative on a heavily discounted line. A rate is
           sum(margin_amount) / sum(line_revenue), never an average of rates.
+      - name: order_date
+        data_type: date
+      - name: order_week
+        data_type: date
+      - name: channel
+        data_type: string
+      - name: is_cancelled
+        data_type: bool
+      - name: is_delivered
+        data_type: bool
+      - name: has_currency_mismatch
+        data_type: bool
+      - name: is_in_reporting_period
+        data_type: bool
+      - name: quantity
+        data_type: int64
+      - name: unit_price
+        data_type: numeric
+      - name: gross_line_amount
+        data_type: numeric
+      - name: line_revenue
+        data_type: numeric
+      - name: unit_cost
+        data_type: numeric
+      - name: cost_amount
+        data_type: numeric
 
   - name: dim_customers
     description: >
@@ -127,6 +226,9 @@ models:
       One row per customer after the staging dedup. order_count, first/last order date and
       net_revenue_usd cover orders placed in the reporting period that were not cancelled.
       A NULL consent flag is treated as not consented here and nowhere earlier. No name or email.
+    config:
+      contract:
+        enforced: true
     data_tests:
       - dbt_utils.equal_rowcount:
           arguments:
@@ -136,27 +238,55 @@ models:
             expression: "(order_count = 0) = (first_order_date is null)"
     columns:
       - name: customer_id
+        data_type: string
+        constraints:
+          - type: not_null
         data_tests: [unique, not_null]
       - name: user_pseudo_id
+        data_type: string
         description: GA4 cookie the customer was seeded from; NULL behind backend-only orders.
         data_tests: [unique]
       - name: email_consent_status
+        data_type: string
         description: consented, declined, or unknown (NULL in raw).
         data_tests:
           - accepted_values:
               arguments:
                 values: ['consented', 'declined', 'unknown']
       - name: is_email_contactable
+        data_type: bool
         description: TRUE only for an explicit yes. unknown counts as no.
         data_tests: [not_null]
       - name: is_repeat_buyer
+        data_type: bool
         description: Two or more non-cancelled orders in the reporting period.
+      - name: country
+        data_type: string
+      - name: acquisition_date
+        data_type: date
+      - name: created_at
+        data_type: timestamp
+      - name: order_count
+        data_type: int64
+      - name: first_order_date
+        data_type: date
+      - name: last_order_date
+        data_type: date
+      - name: net_revenue_usd
+        data_type: numeric
+      - name: is_linked_to_ga4
+        data_type: bool
+      - name: is_buyer
+        data_type: bool
 
   - name: dim_products
     description: >
       How many products were launched in the window, and how long until first sale?
       One row per SKU (GA4 item_id). list_price is a reference price; the price charged is on
       fct_order_items. first_sold_date is NULL for SKUs that were viewed but never bought.
+    config:
+      contract:
+        enforced: true
     data_tests:
       - dbt_utils.equal_rowcount:
           arguments:
@@ -166,8 +296,12 @@ models:
             expression: "is_sold = (first_sold_date is not null)"
     columns:
       - name: product_id
+        data_type: string
+        constraints:
+          - type: not_null
         data_tests: [unique, not_null]
       - name: category
+        data_type: string
         data_tests:
           - not_null
           - accepted_values:
@@ -175,5 +309,29 @@ models:
                 values: ['Apparel', 'Drinkware', 'Bags', 'Accessories', 'Stationery', 'Lifestyle',
                          'Gift Cards', 'Other']
       - name: days_to_first_sale
+        data_type: int64
         description: first_sold_date minus launch_date, in days; NULL if never sold.
-
+      - name: product_name
+        data_type: string
+      - name: variant
+        data_type: string
+      - name: supplier
+        data_type: string
+      - name: list_price
+        data_type: numeric
+      - name: cost_price
+        data_type: numeric
+      - name: launch_date
+        data_type: date
+      - name: first_sold_date
+        data_type: date
+      - name: last_sold_date
+        data_type: date
+      - name: order_count
+        data_type: int64
+      - name: units_sold
+        data_type: int64
+      - name: is_sold
+        data_type: bool
+      - name: is_launched_in_period
+        data_type: bool
