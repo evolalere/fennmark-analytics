@@ -320,6 +320,8 @@ Max `loaded_at` per table, run 2026-11-03:
 
 ## Test checks (week 10)
 
+| Check | What | Expected | Actual | Note |
+| --- | --- | --- | --- | --- |
 | t1 | Full build: GiB; seconds; result | under 10 (was 29.10); below 162; PASS=252 | 4.44; 127.78; PASS=252 WARN=0 | 24.66 GiB saved (85%) by building the two GA4 purchase models once as tables | 
 | t1b | Largest nodes | the two purchase models | purchase_items 1.65, purchases 1.61, reconciliation 0.40 (was 1.97), events 0.18 | No test above 0.14 GiB |
 | t2 | Transactions; duplicate events; lines; transactions with lines | 4,451; 335; 13,218; 4,451 | 4,451; 335; 13,218; 4,451 | Views became tables; 1.6 GiB each per build, tests now read the tables |
@@ -333,6 +335,8 @@ Max `loaded_at` per table, run 2026-11-03:
 
 ## Unit tests
 
+| Check | What | Expected | Actual | Note |
+| --- | --- | --- | --- | --- |
 | u1 | Unit tests on int_backend__order_status_history: lifecycle; tie; six illegal transitions; late event | PASS=4 | PASS=4 | 20 fixture events, 5 flagged illegal; none of these cases exist in the data |
 | u2 | Unit tests on fct_orders: ever-cancelled; refunds beside revenue; one row per order and period flag | PASS=3 | PASS=3 | 7 unit tests in total; each run about 9 s, no table data read |
 
