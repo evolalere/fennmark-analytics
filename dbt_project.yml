@@ -26,6 +26,8 @@ vars:
 
   ga4_lookback_days: 3          # an incremental run rebuilds the newest loaded day and the 3 before it
   ga4_session_buffer_days: 5    # longest span of one session, in days past its first date (incremental_checks r8)
+
+  status_event_lateness_days: 3   # an earlier status event may still be in flight (incremental_checks r1)
     
 models:
   fennmark:

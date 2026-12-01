@@ -320,13 +320,20 @@ Max `loaded_at` per table, run 2026-11-03:
 
 ## Test checks (week 10)
 
-| t1 | Full build: GiB; seconds; result | under 10 (was 29.10); below 162; PASS=252 | 4.44; 127.78; PASS=252 WARN=0 | 24.66 GiB saved (85%) by building the two GA4 purchase models once as tables |
+| t1 | Full build: GiB; seconds; result | under 10 (was 29.10); below 162; PASS=252 | 4.44; 127.78; PASS=252 WARN=0 | 24.66 GiB saved (85%) by building the two GA4 purchase models once as tables | 
 | t1b | Largest nodes | the two purchase models | purchase_items 1.65, purchases 1.61, reconciliation 0.40 (was 1.97), events 0.18 | No test above 0.14 GiB |
 | t2 | Transactions; duplicate events; lines; transactions with lines | 4,451; 335; 13,218; 4,451 | 4,451; 335; 13,218; 4,451 | Views became tables; 1.6 GiB each per build, tests now read the tables |
+| t3 | Orders with refund; above gross; above net paid; after cancellation; after return; neither; unpaid | 456; 0; n/a; n/a; n/a; 5; 0 | 456; 0; 6; 138; 313; 5; 0 | 138 + 313 + 5 = 456 |
+| t3b | Orders refunded above the net amount paid | n/a | 6, each refunded exactly gross; excess = order discount, 38.88 in total | Generator refunds goods value and ignores the order discount |
+| t4 | Status rows; illegal; loaded through; not yet settled; illegal settled | 21,766; 0; n/a; small; 0 | 21,766; 0; 2021-03-06 16:09; 0; 0 | No event in the 3 days before the newest load |
+| s1 | Singular tests: refund <= gross; refund grounds; settled transitions; every GA4 day | PASS=3 WARN=1 | PASS=3 WARN=1 | Warning is the 5 known refunds on shipped orders, stored in dbt_dev_dbt_test__audit |
+
+## Unit tests
+
 | u1 | Unit tests on int_backend__order_status_history: lifecycle; tie; six illegal transitions; late event | PASS=4 | PASS=4 | 20 fixture events, 5 flagged illegal; none of these cases exist in the data |
 | u2 | Unit tests on fct_orders: ever-cancelled; refunds beside revenue; one row per order and period flag | PASS=3 | PASS=3 | 7 unit tests in total; each run about 9 s, no table data read |
 
-### Deliberate bugs (2026-11-30)
+## Deliberate bugs (2026-11-30)
 
 **Bug 1.** `and has_paid_event` removed from the cancelled → refunded rule in
 int_backend__order_status_history. `dbt build --select int_backend__order_status_history+`:

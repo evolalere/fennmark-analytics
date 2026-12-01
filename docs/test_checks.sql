@@ -29,3 +29,59 @@ select
     (select count(distinct transaction_id) from dbt_dev_staging.stg_ga4__purchase_items)
                                                                 as transactions_with_lines;
 
+-- t3 · refunds against their order: what the refund rules will meet
+select
+    countif(refunded_amount > 0)                                as orders_with_refund,      -- 456
+    countif(round(refunded_amount, 2) > round(gross_revenue, 2))
+                                                                as refund_above_gross,      -- 0
+    countif(round(refunded_amount, 2) > round(net_revenue, 2))
+                                                                as refund_above_net_paid,   -- record
+    countif(refunded_amount > 0 and is_cancelled)               as refund_after_cancellation,
+    countif(refunded_amount > 0 and is_returned)                as refund_after_return,
+    countif(refunded_amount > 0 and not is_cancelled and not is_returned)
+                                                                as refund_without_either,   -- 5
+    countif(refunded_amount > 0 and paid_at is null)            as refund_on_unpaid_order   -- 0
+from dbt_dev_marts.fct_orders;
+
+-- t3b · the orders behind refund_above_net_paid, if any: is it the order discount?
+select
+    order_id,
+    gross_revenue,
+    discount_amount,
+    net_revenue,
+    refunded_amount,
+    current_status
+from dbt_dev_marts.fct_orders
+where round(refunded_amount, 2) > round(net_revenue, 2)
+order by refunded_amount - net_revenue desc
+limit 20;
+
+-- t4 · illegal transitions: all of them, and those old enough to be settled
+with
+
+history as (
+
+    select * from dbt_dev_intermediate.int_backend__order_status_history
+
+),
+
+high_water_mark as (
+
+    select max(loaded_at) as loaded_through
+    from history
+
+)
+
+select
+    count(*)                                                    as status_rows,             -- 21,766
+    countif(not history.is_legal_transition)                    as illegal_all,             -- 0
+    any_value(high_water_mark.loaded_through)                   as loaded_through,
+    countif(history.valid_from >= timestamp_sub(high_water_mark.loaded_through, interval 3 day))
+                                                                as rows_not_yet_settled,
+    countif(
+        not history.is_legal_transition
+        and history.valid_from < timestamp_sub(high_water_mark.loaded_through, interval 3 day)
+    )                                                           as illegal_settled          -- 0
+from history
+cross join high_water_mark;
+

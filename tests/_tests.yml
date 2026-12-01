@@ -1,0 +1,23 @@
+version: 2
+
+data_tests:
+  - name: assert_stg_ga4__events_has_every_day
+    description: >
+      Every date of the GA4 window has events; an incremental run that skips a day fails
+      here (week 9).
+
+  - name: assert_refund_not_above_order_value
+    description: >
+      Total refunds on an order never exceed the order's gross value (domain_spec section 4).
+      Expected: no rows.
+
+  - name: assert_refund_requires_cancellation_or_return
+    description: >
+      A refund needs a paid order that was cancelled or returned. 5 deliberate bad refunds on
+      shipped orders are known: the test warns on them and errors on a sixth.
+
+  - name: assert_no_illegal_status_transitions
+    description: >
+      No settled status event breaks the legal transitions. Events newer than
+      status_event_lateness_days before the last load are not judged, because an earlier
+      event may still be in flight.
