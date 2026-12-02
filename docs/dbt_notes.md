@@ -328,10 +328,12 @@ Max `loaded_at` per table, run 2026-11-03:
 | t3 | Orders with refund; above gross; above net paid; after cancellation; after return; neither; unpaid | 456; 0; n/a; n/a; n/a; 5; 0 | 456; 0; 6; 138; 313; 5; 0 | 138 + 313 + 5 = 456 |
 | t3b | Orders refunded above the net amount paid | n/a | 6, each refunded exactly gross; excess = order discount, 38.88 in total | Generator refunds goods value and ignores the order discount |
 | t4 | Status rows; illegal; loaded through; not yet settled; illegal settled | 21,766; 0; n/a; small; 0 | 21,766; 0; 2021-03-06 16:09; 0; 0 | No event in the 3 days before the newest load |
-| s1 | Singular tests: refund <= gross; refund grounds; settled transitions; every GA4 day | PASS=3 WARN=1 | PASS=3 WARN=1 | Warning is the 5 known refunds on shipped orders, stored in dbt_dev_dbt_test__audit |
-| s2 | Transition test with late events held back; after restore | FAIL about 1,500; PASS | FAIL 1,513; PASS | Week 9 counted 1,514; the 3-day cutoff left out one unsettled event |
-| k1 | Contracts on the nine marts: columns; build | 169 columns; all build | 169 (fct_orders 36); marts PASS=87 WARN=1 (9 tables, 76 data tests, 3 unit tests) | Types read from INFORMATION_SCHEMA (t5); every money column is numeric |
-| k1b | Log warning on numeric columns without precision/scale | n/a | 17 columns on 6 models | Harmless on BigQuery (bare numeric is 38,9); left as is |
+| t5 | Singular tests: refund <= gross; refund grounds; settled transitions; every GA4 day | PASS=3 WARN=1 | PASS=3 WARN=1 | Warning is the 5 known refunds on shipped orders, stored in dbt_dev_dbt_test__audit |
+| t6 | Transition test with late events held back; after restore | FAIL about 1,500; PASS | FAIL 1,513; PASS | Week 9 counted 1,514; the 3-day cutoff left out one unsettled event |
+| t7 | Contracts on the nine marts: columns; build | 169 columns; all build | 169 (fct_orders 36); marts PASS=87 WARN=1 (9 tables, 76 data tests, 3 unit tests) | Types read from INFORMATION_SCHEMA (t5); every money column is numeric |
+| t7b | Log warning on numeric columns without precision/scale | n/a | 17 columns on 6 models | Harmless on BigQuery (bare numeric is 38,9); left as is |
+| t8 | Full build at week end: result; nodes; GiB; seconds | PASS=261 WARN=1; 262; about 4.4; n/a | PASS=261 WARN=1; 262; 4.44; 186.27 | Bytes unchanged from A2; 58 s slower, the unit tests' round trips |
+| t9 | Snapshot after the week: versions; orders; current; closed | 6,086; 5,458; 5,458; 628 | 6,086; 5,458; 5,458; 628 | No snapshot ran in the early state |
 
 ## Unit tests
 
@@ -385,6 +387,35 @@ Done. PASS=0 WARN=0 ERROR=1 SKIP=0 NO-OP=0 REUSED=0 TOTAL=1
 ```
 
 The table was not replaced. Reverted; fct_orders builds, PASS=1.
+
+## Testing strategy (week 10)
+
+- **Three kinds of test.** Unit tests check logic on hand-written rows before a model is built.
+  Contracts check a mart's columns and types before its table is replaced. Data tests check the
+  rows after the build. Each catches what the other two cannot.
+- **Unit tests (7).** Only where there is logic: the status history (full lifecycle, placed/paid
+  tie, six illegal transitions, a late event) and fct_orders (ever-cancelled, refunds beside
+  revenue, one row per order). They read no table data.
+- **Contracts (9).** Every mart: 169 columns typed, not_null enforced on the key. Types were read
+  from INFORMATION_SCHEMA (test_checks t5). A new mart column needs a yml line.
+- **Singular tests (4).** Refund <= order gross value: 0 rows. Refund needs a paid order that was
+  cancelled or returned: 5 known rows, warn up to 5, error above, rows stored. No illegal
+  transition on settled events (older than 3 days before the newest load): 0 rows. Every GA4
+  day present (week 9).
+- **The build has one warning on purpose.** PASS=261 WARN=1, 262 nodes, 4.44 GiB, 186 s.
+- **Cost of the unit tests.** No bytes, but about a minute: the build took 128 s before them and
+  186 s after. Each is a 7 to 8 s round trip, and a model waits for its own unit tests.
+- **Proved by breaking it.** Removing has_paid_event (unit test, 84 nodes skipped); reading
+  is_cancelled from current_status (unit test); loading raw without late events (singular test,
+  1,513 rows); adding an undeclared column to fct_orders (contract). Each was caught by one kind
+  of test and by none of the 223 earlier data tests.
+- **Found, not tested.** 6 discounted orders were refunded their gross value, 38.88 more than
+  was paid: the generator refunds goods value and ignores the order discount. The refund rule
+  is tested against gross, as the spec states it.
+- **Not tested.** The incremental logic of stg_ga4__events has no unit test: its input is a
+  nested GA4 record and the fixture would be longer than the model. Covered by week 9's
+  fingerprints against a full refresh.
+- **Build cost.** The two GA4 purchase models became tables: 29.10 GiB to 4.44 GiB per build.
 
 ## How product_category_overrides was built
 

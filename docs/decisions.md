@@ -3,6 +3,25 @@
 A short log of design decisions that changed the project's direction. One entry per decision:
 context, decision, consequence. Newest at the top.
 
+## 2026-12-02 · Three kinds of test; a known data problem warns instead of being hidden (week 10)
+
+**Context.** 223 data tests all check built rows. Two plausible logic changes passed every one of
+them. Marts are about to be read by a dashboard and a notebook. Five refunds are known to be
+wrong, and status events arrive up to 3 days late.
+
+**Decision.** Unit tests on the two models that hold lifecycle, cancellation and refund logic.
+Enforced contracts on all nine marts. Singular tests for refund value, refund grounds and legal
+transitions. The refund-grounds test warns on the 5 known rows and errors on a sixth. The
+transition test does not judge events from the 3 days before the newest load. The two GA4
+purchase models became tables.
+
+**Consequence.** The build reports WARN=1 and will until the 5 refunds are fixed at the source.
+A mart column cannot be added, renamed or retyped without a yml change. An event more than
+3 days late fails the transition test, which is intended. A full build is 4.44 GiB (was 29.10)
+and 186 s (was 162). 6 orders were refunded more than they paid (goods value refunded, order
+discount ignored); the rule is tested against gross as the spec says, and this is recorded as
+a generator limitation.
+
 ## 2026-11-26 · Incremental only where volume justifies it; late data handled by a partition lookback and a full-refresh backstop (week 9)
 
 **Context.** Two GA4 models cost about 2.9 GB per full build, and both sources deliver data up to

@@ -126,7 +126,7 @@ Status: built, week 8
 | Backend mess | NULL consent flags | customers | ~15% NULL in email_consent | Week 5: cast to boolean, keep NULL; accepted_values test; marts treat NULL as not consented |
 | Backend mess | Currency mismatch | orders | ~20 orders with currency = 'EUR' | Week 5: flag column; Week 10 singular test that revenue is reported in one currency |
 | Backend mess | Mid-history schema change | orders | ship_country renamed to shipping_country from 2021-01-01 (two raw files) | Week 5: coalesce in staging; documented in sources.yml |
-| Backend mess | Refunds for orders never delivered or cancelled | refunds | ~1% of refunds reference an order in shipped | Week 10: singular test; surfaces as a data-quality metric, not silently dropped |
+| Backend mess | Refunds for orders never delivered or cancelled | refunds | ~1% of refunds reference an order in shipped | Week 10: singular test; surfaces as a data-quality metric, not silently dropped. 5 found by assert_refund_requires_cancellation_or_return (week 10); 6 further orders refunded above the net amount paid. |
 
 - The ~ figures are targets for the generator, not promises. 
 
