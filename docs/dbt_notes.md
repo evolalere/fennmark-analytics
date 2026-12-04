@@ -475,3 +475,15 @@ After the fix: `sqlfluff lint models tests` passes on all 31 files.
 - Accepted: hand-aligned `when ... then` columns are now single-spaced; end-of-line comments on
   long lines moved to the line above.
 - `dbt build` after the change: PASS=261 WARN=1, 262 nodes, as at the end of week 10.
+
+
+Hooks (pre-commit 4.7.0), run on staged files at every commit:
+
+- Whitespace and end-of-file fixers, YAML check, merge-conflict check, 500 KB file limit,
+  private-key detection, and `sqlfluff-lint` on models/ and tests/.
+- First run over the whole repo: trailing whitespace fixed in 13 files, final newline in 29.
+- Lint-only by choice: the hook reports and refuses; `sqlfluff fix` is run by hand so its
+  changes are read before they are committed.
+- Tested: a commit with `FROM` in dim_customers.sql was refused (CP01, line 9); after
+  `sqlfluff fix` the commit passed all seven hooks.
+- Hooks can be skipped with `--no-verify`; the same lint runs in CI, where it cannot.
