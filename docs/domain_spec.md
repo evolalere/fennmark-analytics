@@ -128,7 +128,7 @@ Status: built, week 8
 | Backend mess | Mid-history schema change | orders | ship_country renamed to shipping_country from 2021-01-01 (two raw files) | Week 5: coalesce in staging; documented in sources.yml |
 | Backend mess | Refunds for orders never delivered or cancelled | refunds | ~1% of refunds reference an order in shipped | Week 10: singular test; surfaces as a data-quality metric, not silently dropped. 5 found by assert_refund_requires_cancellation_or_return (week 10); 6 further orders refunded above the net amount paid. |
 
-- The ~ figures are targets for the generator, not promises. 
+- The ~ figures are targets for the generator, not promises.
 
 ## 8. Experiment Design
 

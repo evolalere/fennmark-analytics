@@ -25,7 +25,7 @@ GROUP BY event_name
 ORDER BY events DESC;
 
 -- q5_users
-SELECT 
+SELECT
 COUNT(DISTINCT user_pseudo_id) AS pseudo_users,
 COUNT(DISTINCT user_id) AS logged_in_users,
 COUNTIF(user_id IS NOT NULL) / COUNT(*) AS share_events_with_user_id,
@@ -35,14 +35,14 @@ SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'ga_session_id'
 FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`;
 
 -- q5_pseudo_users_and_event_count
-SELECT 
+SELECT
        COUNT(DISTINCT user_pseudo_id) AS pseudo_users,
        COUNT(*)                       AS events
 FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`
 ;
 
 -- q5_pseudo_users across user_first_touch_timestamp
-SELECT 
+SELECT
 user_first_touch_timestamp,
 COUNT(DISTINCT user_pseudo_id) AS pseudo_users,
 COUNT(DISTINCT user_id) AS logged_in_users,
@@ -70,11 +70,11 @@ COUNT(DISTINCT CONCAT(user_pseudo_id, '-', (
 SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'ga_session_id'
 ))) AS sessions
 FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`
-GROUP BY device.category 
+GROUP BY device.category
 ORDER BY pseudo_users DESC;
 
 -- q5_pseudo_users_by_country
-SELECT 
+SELECT
 geo.country,
 COUNT(DISTINCT user_pseudo_id) AS pseudo_users,
 COUNT(DISTINCT user_id) AS logged_in_users,
@@ -83,11 +83,11 @@ COUNT(DISTINCT CONCAT(user_pseudo_id, '-', (
 SELECT value.int_value FROM UNNEST(event_params) WHERE key = 'ga_session_id'
 ))) AS sessions
 FROM `bigquery-public-data.ga4_obfuscated_sample_ecommerce.events_*`
-GROUP BY geo.country 
+GROUP BY geo.country
 ORDER BY pseudo_users DESC;
 
 -- q5_pseudo_users_by_city
-SELECT 
+SELECT
 geo.city,
 COUNT(DISTINCT user_pseudo_id) AS pseudo_users,
 COUNT(DISTINCT user_id) AS logged_in_users,
@@ -272,10 +272,10 @@ WHERE unset_items > 0;
 -- result: 448 / 0
 
 -- fm01_product category problem
-SELECT category, 
-COUNT(*) 
-FROM fm_raw.products 
-GROUP BY 1 
+SELECT category,
+COUNT(*)
+FROM fm_raw.products
+GROUP BY 1
 ORDER BY 2 DESC
 
 -- fm03_product category problem

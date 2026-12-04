@@ -145,5 +145,3 @@ unit_tests:
            is_current: false}
         - {event_id: e4, status_sequence: 4, is_legal_transition: true, is_late_arriving: false,
            is_current: true}
-
-  

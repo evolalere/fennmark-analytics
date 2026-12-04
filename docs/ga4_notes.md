@@ -22,8 +22,8 @@
 - REPEATED RECORDs: event_params, user_properties, items
 
 - HINT
-- Mode Column (console’s Schema tab for events_*) -> NULLABLE + Type anything other than RECORD = top-level scalar; 
-- Mode Column (console’s Schema tab for events_*) -> NULLABLE + Type RECORD = nested record; 
+- Mode Column (console’s Schema tab for events_*) -> NULLABLE + Type anything other than RECORD = top-level scalar;
+- Mode Column (console’s Schema tab for events_*) -> NULLABLE + Type RECORD = nested record;
 - Mode Column (console’s Schema tab for events_*) -> REPEATED = array (whatever the type).
 
 ## Findings (q2 to q7)
@@ -34,7 +34,7 @@
 ![Events per day, Nov 2020 - Jan 2021](img/ga4_events_per_day.png)
 ### Event mix
 - page_view, user_engagement, scroll, view_item, session_start, first_visit, view_promotion, add_to_cart, begin_checkout, select_item, view_search_results, add_shipping_info, add_payment_info, select_promotion, purchase, click, view_item_list
-### Users 
+### Users
 - user_id almost always NULL -> stitching plan
 ### event_params keys we keep and their value column
 | Keys | Value column |
@@ -51,8 +51,8 @@
 | currency | string |
 | campaign | string |
 ### Unnesting (q7, q7b)
-- Cross-join UNNEST (q7) multiplies rows, one per parameter; 
-- Correlated subquery (q7b) keeps one row per event. 
+- Cross-join UNNEST (q7) multiplies rows, one per parameter;
+- Correlated subquery (q7b) keeps one row per event.
 - Week 6 used the second, as the ga4_event_param macro.
 ### Items (q8, q8b, q8c)
 - `items` is a top-level REPEATED column with fixed fields (item_name, item_category, price, quantity, item_revenue), separate from `event_params`; read with UNNEST(items).
@@ -65,7 +65,7 @@
 
 ### Funnel table
 | GA4 event | Funnel stage  | Used in |
-| --- | --- | --- |     
+| --- | --- | --- |  
 | session_start / first_visit | Session scaffolding (new vs returning) | fct_sessions |
 | view_item_list / view_search_results | 1 Browse  | funnel |
 | view_item  | 2 Product view  | funnel |
@@ -76,13 +76,13 @@
 | view_promotion / select_promotion  | Promotion exposure and click  | experiment_assignments (A/B test) |
 
 ### What the backend will add
-- order status lifecycle (paid, shipped, delivered, cancelled, returned, refunded), 
+- order status lifecycle (paid, shipped, delivered, cancelled, returned, refunded),
 - cost price per product (margin),
-- customer records and consent, 
-- NPS after delivery, 
+- customer records and consent,
+- NPS after delivery,
 - marketing spend by channel,
 - the orders GA4 never saw,
-- During further work (CRM data via salesforce or braze and CEX data via zendesk and amazon connect) 
+- During further work (CRM data via salesforce or braze and CEX data via zendesk and amazon connect)
 
 ## Known data problems (feeds week 3 spec and week 5-6 tests)
 ### Users
@@ -93,8 +93,8 @@
 - Decision: derive first-seen in Week 7 as MIN(event_timestamp) per user_pseudo_id and treat the column as advisory.
 
 ### Devices
-- Across devices, users don’t add up. 158,917 + 109,195 + 6,250 = 274,362, but there are 270,154 distinct users, so about 4,200 user_pseudo_ids appear under more than one device category. 
-- A pseudo-ID is a per-browser cookie, so the same ID switching between desktop and mobile shouldn’t really happen; likely causes are browsers reporting different user agents (desktop-mode toggles, in-app browsers) or the obfuscation. 
+- Across devices, users don’t add up. 158,917 + 109,195 + 6,250 = 274,362, but there are 270,154 distinct users, so about 4,200 user_pseudo_ids appear under more than one device category.
+- A pseudo-ID is a per-browser cookie, so the same ID switching between desktop and mobile shouldn’t really happen; likely causes are browsers reporting different user agents (desktop-mode toggles, in-app browsers) or the obfuscation.
 - 360,129 sessions (both the sum across devices 208942 + 143185 + 8002 and the ungrouped session count), 1.33 sessions per user; device category is a clean session-level attribute (goes on fct_sessions); about 1.6% of users have sessions on more than one device type.
 - Consequence for Week 7: device_category is a session-level attribute, not a user-level one, so it should be put on fct_sessions. “first seen” or “most frequent” should be taken if it's ever needed on dim_customers.
 
@@ -135,7 +135,7 @@ Counting `session_start` events would undercount sessions by 1.4% and count 113 
 - stg_ga4__purchases: coalesce the two id sources, drop (not set)/NULL into a flagged “unidentified purchase” bucket, deduplicate real ids to first event. (See known data problems above and saved queries below for purchases.)
 - Generator seeds orders from the ~4,460 real ids. The 906 unidentified purchases are the realistic “GA4 saw a purchase but can’t tell us which order” category in Week 7’s reconciliation; no need to invent a further 5% of failed payments on top, the data already provides it.
 - The backend orders table, not GA4, is the source of truth for revenue
-- GA4 revenue is whatever the customer’s browser reported at the moment of checkout, and that number is unreliable due to the known data problems above under purchase: Duplicate purchase events double-count (November especially), 15.5% of purchases have no id to attribute it to, ad blockers and closed tabs mean some orders never fire the event at all, and nothing that happens afterwards (cancellations, returns, refunds, failed payments) ever reaches GA4. 
+- GA4 revenue is whatever the customer’s browser reported at the moment of checkout, and that number is unreliable due to the known data problems above under purchase: Duplicate purchase events double-count (November especially), 15.5% of purchases have no id to attribute it to, ad blockers and closed tabs mean some orders never fire the event at all, and nothing that happens afterwards (cancellations, returns, refunds, failed payments) ever reaches GA4.
 - The order system records the money that actually moved, with its later corrections, so finance-grade metrics (revenue, margin, refund rate) come from orders, and GA4 is used for what it’s good at: how people got there and what they did before buying.
 - GA4 revenue is treated as indicative only; the reconciliation model quantifies the duplicates, unidentified purchases and untracked orders.
 

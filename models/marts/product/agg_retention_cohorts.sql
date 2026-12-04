@@ -1,4 +1,4 @@
--- Of the visitors whose first-ever session was in week W, 
+-- Of the visitors whose first-ever session was in week W,
 -- how many came back 1, 2, 3 ... weeks later?
 -- One row per cohort week x weeks since first session. NEW visitors only (their first session in
 -- the window has ga_session_number = 1): a visitor who was already returning on 1 November has a

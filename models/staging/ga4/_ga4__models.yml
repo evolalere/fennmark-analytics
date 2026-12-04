@@ -86,7 +86,7 @@ models:
       - name: event_campaign
         description: From event_params 'campaign'; event-level, distinct from first_touch_campaign.
       - name: device_category
-        description: desktop, mobile or tablet. Session-level attribute (~1.6% of users span device types).      
+        description: desktop, mobile or tablet. Session-level attribute (~1.6% of users span device types).
         data_tests:
           - accepted_values:
               arguments:

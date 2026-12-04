@@ -53,13 +53,13 @@ sources:
               item_category, price, quantity, item_revenue). Read with UNNEST(items) in
               stg_ga4__purchase_items only. 448 purchase events carry a single '(not set)'
               placeholder item with NULL price plus 2 purchase events with an empty items array,
-              never mixed with real lines. item_category is a navigation breadcrumb, not a taxonomy; 
-              item_variant 'Single Option Only' is the sentinel for non-sized merchandise. 
+              never mixed with real lines. item_category is a navigation breadcrumb, not a taxonomy;
+              item_variant 'Single Option Only' is the sentinel for non-sized merchandise.
               item_revenue is net of discounts and rounding and is not always price x quantity.
           - name: ecommerce
             description: >
               RECORD populated on purchase events: transaction_id ('(not set)' for ~15.5%
-              of purchases, 906 events: 883 ‘(not set)’ + 23 NULL, incl. the 448 placeholders 
+              of purchases, 906 events: 883 ‘(not set)’ + 23 NULL, incl. the 448 placeholders
               plus 2 purchase events with an empty items array), purchase_revenue,
               purchase_revenue_in_usd, shipping_value, tax_value, total_item_quantity,
               unique_items. Duplicate purchase events per transaction_id exist (~324,

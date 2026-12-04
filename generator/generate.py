@@ -808,7 +808,7 @@ def main() -> None:
     ap.add_argument("--no-load", action="store_true", help="write CSVs only, skip the BigQuery load")
     ap.add_argument("--early-state", action="store_true",
                     help="load raw as it looked before discounts were applied and before "
-                         "late status events landed (week 9); CSVs are unaffected")    
+                         "late status events landed (week 9); CSVs are unaffected")
     args = ap.parse_args()
 
     cfg = load_config(Path(args.config))
@@ -818,7 +818,7 @@ def main() -> None:
     ga4 = extract_ga4(client)
     products = build_products(ga4, cfg, rng, fake)
     customers = build_customers(ga4, cfg, rng, fake)
-    
+
     orders, ga4_only_ids = build_orders_seeded(ga4, customers, cfg, rng, fake)
     customers, experiment_assignments, forced, pe = apply_experiment(ga4, orders, customers, cfg, rng, fake)
     orders, customers, backend_lines = build_orders_backend(ga4, orders, customers, products, cfg, rng, fake, forced)
@@ -859,7 +859,7 @@ def main() -> None:
             print(f"[early-state] discount zeroed on {n_disc:,} orders; "
                   f"{int(is_late.sum()):,} late status events held back")
         load_raw(client, cfg["bigquery"]["dataset"], to_load)
-    
+
 
 
 if __name__ == "__main__":

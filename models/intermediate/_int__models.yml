@@ -5,7 +5,7 @@ models:
     description: >
       One row per GA4 session (user_pseudo_id + ga_session_id), built from every event of the
       session, not from session_start. No event in the sample lacks a ga_session_id (i1); the
-      filter in the model is a guard. 
+      filter in the model is a guard.
       Incremental (insert_overwrite by session_date); rebuilds from the newest session date
       minus lookback and session buffer (dbt_notes.md, week 9).
     data_tests:
@@ -168,5 +168,3 @@ models:
         description: GA4's header revenue differs from the sum of its own net lines (833 of 4,451 in week 6).
       - name: is_same_cookie
         description: GA4 purchase cookie = stitched customer's cookie; matched orders only.
-        
-         

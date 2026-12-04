@@ -170,4 +170,3 @@ select reconciliation_category, count(*) as orders,
 from dbt_dev_intermediate.int_reconciliation__ga4_vs_backend
 where placed_at >= timestamp '2021-02-01'
 group by reconciliation_category;
-

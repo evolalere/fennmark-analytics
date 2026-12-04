@@ -29,8 +29,8 @@ macros:
         description: The event_params key, e.g. 'ga_session_id', 'page_location'.
       - name: type
         type: string
-        description: Which value field to read - 'string' (default), 'int', 'float' or 'double'.  
-        
+        description: Which value field to read - 'string' (default), 'int', 'float' or 'double'.
+
   - name: lookback_start_date
     description: >
       First date an incremental run reprocesses: max(date_column) in the model's own table
