@@ -11,7 +11,7 @@ source as (
     select *
     from {{ source('ga4', 'events') }}
     where _table_suffix between '{{ var("ga4_start_date") | replace("-", "") }}'
-                            and '{{ var("ga4_end_date") | replace("-", "") }}'
+        and '{{ var("ga4_end_date") | replace("-", "") }}'
         and event_name = 'purchase'
 
 ),
@@ -32,9 +32,9 @@ identified as (
     -- so they are not rows here; Week 7's reconciliation counts them from
     -- stg_ga4__events where event_name = 'purchase' and transaction_id is null.
     where coalesce(
-        nullif(ecommerce.transaction_id, '(not set)'),
-        nullif({{ ga4_event_param('transaction_id') }}, '(not set)')
-    ) is not null
+            nullif(ecommerce.transaction_id, '(not set)'),
+            nullif({{ ga4_event_param('transaction_id') }}, '(not set)')
+        ) is not null
 
 ),
 
@@ -68,13 +68,13 @@ renamed as (
         cast(ecommerce.purchase_revenue_in_usd as numeric) as purchase_revenue_in_usd,
         cast(ecommerce.shipping_value as numeric)          as shipping_amount,
         cast(ecommerce.tax_value as numeric)               as tax_amount,
-        ecommerce.total_item_quantity                      as total_item_quantity,
-        ecommerce.unique_items                             as unique_items,
+        ecommerce.total_item_quantity,
+        ecommerce.unique_items,
         currency,
 
         -- context
         device.category                                    as device_category,
-        geo.country                                        as country,
+        geo.country,
 
         -- the real duplicates, kept visible for Week 7
         purchase_event_count,

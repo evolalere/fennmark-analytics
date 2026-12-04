@@ -16,7 +16,7 @@ renamed as (
         email,
         country,
         case email_consent                    -- string in raw; ~15% null stays null
-            when 'true'  then true
+            when 'true' then true
             when 'false' then false
         end                                   as has_email_consent,
 
@@ -37,9 +37,9 @@ deduplicated as (
     select *
     from renamed
     qualify row_number() over (
-        partition by coalesce(user_pseudo_id, customer_id)
-        order by created_at, customer_id
-    ) = 1
+            partition by coalesce(user_pseudo_id, customer_id)
+            order by created_at, customer_id
+        ) = 1
 
 )
 

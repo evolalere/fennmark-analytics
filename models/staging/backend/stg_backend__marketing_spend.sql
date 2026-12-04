@@ -10,7 +10,7 @@ renamed as (
     select
         -- surrogate key: raw has no natural key; campaign is part of the grain
         {{ dbt_utils.generate_surrogate_key(['spend_date', 'source', 'medium', 'campaign']) }}
-                                                      as marketing_spend_id,
+            as marketing_spend_id,
 
         -- grain
         spend_date,

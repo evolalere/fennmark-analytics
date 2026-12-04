@@ -1,0 +1,8 @@
+# Only models/ and tests/ are linted. Everything else is either not ours or not a dbt node.
+target/
+dbt_packages/
+macros/
+analyses/
+docs/
+generator/
+.venv/

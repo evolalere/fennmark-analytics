@@ -19,9 +19,12 @@ renamed as (
 
         -- attributes
         s.product_name,
-        nullif(s.variant, 'Single Option Only')               as variant,        -- sentinel for non-sized merch
-        s.category                                            as raw_category,   -- as ga4 reported it: breadcrumbs and nav labels
-        coalesce(by_sku.category, by_value.category, 'Other') as category,       -- ledger: canonical category; per-sku row wins
+        -- sentinel for non-sized merch
+        nullif(s.variant, 'Single Option Only')               as variant,
+        -- as ga4 reported it: breadcrumbs and nav labels
+        s.category                                            as raw_category,
+        -- ledger: canonical category; per-sku row wins
+        coalesce(by_sku.category, by_value.category, 'Other') as category,
         s.supplier,
 
         -- money (float64 in raw -> numeric)
@@ -34,10 +37,10 @@ renamed as (
 
     from source as s
     left join overrides as by_sku
-        on by_sku.product_id = s.product_id
+        on s.product_id = by_sku.product_id
     left join overrides as by_value
         on by_value.product_id is null
-       and by_value.raw_category = s.category
+            and s.category = by_value.raw_category
 
 )
 

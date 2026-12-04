@@ -13,7 +13,7 @@ source as (
     select *
     from {{ source('ga4', 'events') }}
     where _table_suffix between '{{ var("ga4_start_date") | replace("-", "") }}'
-                            and '{{ var("ga4_end_date") | replace("-", "") }}'
+        and '{{ var("ga4_end_date") | replace("-", "") }}'
         and event_name = 'purchase'
 
 ),
@@ -28,9 +28,9 @@ identified as (
         )                                                as transaction_id
     from source
     where coalesce(
-        nullif(ecommerce.transaction_id, '(not set)'),
-        nullif({{ ga4_event_param('transaction_id') }}, '(not set)')
-    ) is not null
+            nullif(ecommerce.transaction_id, '(not set)'),
+            nullif({{ ga4_event_param('transaction_id') }}, '(not set)')
+        ) is not null
 
 ),
 
@@ -73,7 +73,8 @@ renamed as (
 
     select
         -- keys
-        {{ dbt_utils.generate_surrogate_key(['transaction_id', 'line_number']) }} as purchase_item_key,
+        {{ dbt_utils.generate_surrogate_key(['transaction_id', 'line_number']) }}
+            as purchase_item_key,
         transaction_id,
         line_number,
         item_id,

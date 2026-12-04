@@ -40,10 +40,10 @@ return_lines as (
     from returns
     inner join order_items
         on returns.order_id = order_items.order_id
-        and (
-            returns.order_item_id is null
-            or returns.order_item_id = order_items.order_item_id
-        )
+            and (
+                returns.order_item_id is null
+                or returns.order_item_id = order_items.order_item_id
+            )
 
 ),
 
@@ -53,8 +53,7 @@ final as (
         -- keys
         {{ dbt_utils.generate_surrogate_key([
             'return_lines.return_id', 'return_lines.order_item_id'
-        ]) }}
-                                                               as return_line_id,
+        ]) }}                                                  as return_line_id,
         return_lines.return_id,
         row_number() over (
             partition by return_lines.return_id

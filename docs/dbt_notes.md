@@ -439,3 +439,39 @@ cover, so the share of Other measures how complete the seed is. Week 5 run (2026
 0 of 1,231 SKUs. Distribution: Apparel 734, Stationery 134, Drinkware 123, Accessories 111,
 Bags 91, Lifestyle 30, Gift Cards 8. If a generator re-run or a catalogue change puts SKUs
 into Other, query `where category = 'Other'` on the staging view and add per-SKU rows for them.
+
+
+## Lint checks (week 11)
+
+First lint, before any fix: `sqlfluff lint models tests` with sqlfluff 4.5.0, the dbt templater,
+BigQuery dialect, lowercase rules, 4-space indent, 100-character lines, ST06 excluded and
+spacing before `as` unchecked.
+
+**Result: 112 violations in 25 of 31 files (27 models, 4 singular tests). No parse errors.**
+
+| Rule | Count | What it reports | Action |
+|---|---|---|---|
+| LT02 | 49 | Indentation, mostly continuation lines | Auto-fix, diff reviewed |
+| LT01 | 24 | Spacing, e.g. extra spaces used for hand alignment | Auto-fix, each change looked at first |
+| LT12 | 17 | No single newline at end of file | Auto-fix |
+| LT05 | 16 | Line longer than 100 characters | Broken by hand |
+| AL09 | 5 | Column aliased to its own name | Auto-fix |
+| ST09 | 1 | Join condition lists the later table first | Auto-fix |
+
+Notes:
+
+- sqlfluff prints only files that fail, so the 6 files not listed passed.
+- No rule was excluded because of this result. ST06 was excluded beforehand: select lists
+  are ordered by meaning (keys, dates, measures, flags), not plain columns first.
+- No capitalisation findings (CP01 to CP05): the week 5 lowercase rule was already kept by hand.
+- Linting needs a warehouse connection: the dbt templater compiles each model through BigQuery.
+
+After the fix: `sqlfluff lint models tests` passes on all 31 files.
+
+- `sqlfluff fix` resolved 111 of the 112 findings in 25 files; 1 long comment was broken by hand.
+- Reworked by hand after reading the diff: multi-line expressions wrapped in brackets so the
+  second line cannot be read as a new column (7 places); `week(monday)` restored with
+  `-- noqa: LT01` (2 lines, the only exemptions in the project).
+- Accepted: hand-aligned `when ... then` columns are now single-spaced; end-of-line comments on
+  long lines moved to the line above.
+- `dbt build` after the change: PASS=261 WARN=1, 262 nodes, as at the end of week 10.

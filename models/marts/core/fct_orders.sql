@@ -92,7 +92,7 @@ joined as (
         -- when
         orders.placed_at,
         date(orders.placed_at)                                 as order_date,
-        date_trunc(date(orders.placed_at), week(monday))       as order_week,
+        date_trunc(date(orders.placed_at), week(monday))       as order_week,  -- noqa: LT01
 
         -- attributes
         orders.channel,
@@ -132,8 +132,10 @@ joined as (
         orders.discount_amount > 0                             as has_discount,
         orders.is_backend_only,
         orders.has_currency_mismatch,
-        date(orders.placed_at) between date '{{ var("reporting_start_date") }}'
-            and date '{{ var("reporting_end_date") }}'         as is_in_reporting_period
+        (
+            date(orders.placed_at) between date '{{ var("reporting_start_date") }}'
+            and date '{{ var("reporting_end_date") }}'
+        )                                                     as is_in_reporting_period
 
     from orders
     left join customers

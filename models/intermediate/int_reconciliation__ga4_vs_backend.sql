@@ -158,16 +158,16 @@ categorised as (
         -- the plan's three buckets
         case
             when purchased_at is not null and order_id is not null then 'matched'
-            when order_id is not null                              then 'backend_only'
+            when order_id is not null then 'backend_only'
             else 'ga4_only'
         end                                                    as reconciliation_category,
 
         -- ga4_only split by what the data shows, not by what the generator knows
         case
             when purchased_at is not null and order_id is not null then 'matched'
-            when order_id is not null                              then 'backend_only'
-            when transaction_id is not null                        then 'ga4_only_no_backend_order'
-            when ga4_purchase_revenue is null                      then 'ga4_only_placeholder'
+            when order_id is not null then 'backend_only'
+            when transaction_id is not null then 'ga4_only_no_backend_order'
+            when ga4_purchase_revenue is null then 'ga4_only_placeholder'
             else 'ga4_only_unidentified'
         end                                                    as reconciliation_detail
 
@@ -187,18 +187,20 @@ final as (
 
         -- one primary reason per matched order, first match wins
         case
-            when reconciliation_category != 'matched'          then null
-            when has_currency_mismatch                         then 'currency_mismatch'
+            when reconciliation_category != 'matched' then null
+            when has_currency_mismatch then 'currency_mismatch'
             when round(ga4_purchase_revenue, 2) is distinct from round(gross_revenue, 2)
-                                                               then 'ga4_header_differs'
-            when discount_amount > 0                           then 'backend_discount'
+                then 'ga4_header_differs'
+            when discount_amount > 0 then 'backend_discount'
             else 'exact'
         end                                                    as revenue_delta_reason,
 
         -- independent flags: an order can carry several
         discount_amount > 0                                    as has_backend_discount,
-        round(ga4_purchase_revenue, 2) is distinct from round(ga4_net_lines_amount, 2)
-            and transaction_id is not null                     as has_ga4_header_vs_lines_gap,
+        (
+            round(ga4_purchase_revenue, 2) is distinct from round(ga4_net_lines_amount, 2)
+            and transaction_id is not null
+        )                                                      as has_ga4_header_vs_lines_gap,
         ga4_gross_lines_amount != ga4_net_lines_amount         as has_ga4_line_discount,
         ga4_user_pseudo_id = customer_user_pseudo_id           as is_same_cookie
 

@@ -43,7 +43,8 @@ final as (
         products.supplier,
 
         -- money
-        products.list_price,                                   -- reference price, not the price charged
+        -- reference price, not the price charged
+        products.list_price,
         products.cost_price,
 
         -- dates
@@ -51,7 +52,7 @@ final as (
         sales.first_sold_date,
         sales.last_sold_date,
         date_diff(sales.first_sold_date, products.launch_date, day)
-                                                               as days_to_first_sale,
+            as days_to_first_sale,
 
         -- sales
         coalesce(sales.order_count, 0)                         as order_count,
@@ -59,8 +60,10 @@ final as (
 
         -- flags
         sales.product_id is not null                           as is_sold,
-        products.launch_date between date '{{ var("reporting_start_date") }}'
-            and date '{{ var("reporting_end_date") }}'         as is_launched_in_period
+        (
+            products.launch_date between date '{{ var("reporting_start_date") }}'
+            and date '{{ var("reporting_end_date") }}'
+        )                                                      as is_launched_in_period
 
     from products
     left join sales

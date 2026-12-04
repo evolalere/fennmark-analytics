@@ -16,9 +16,12 @@ renamed as (
         quantity,
 
         -- money (float64 in raw -> numeric)
-        cast(unit_price as numeric)              as unit_price,         -- price on this purchase, not list_price
-        cast(line_revenue as numeric)            as line_revenue,       -- ga4 item_revenue: net of line discount
-        cast(unit_price * quantity as numeric)   as gross_line_amount,  -- gross; the gap to line_revenue is a known reconciliation reason
+        -- price on this purchase, not list_price
+        cast(unit_price as numeric)              as unit_price,
+        -- ga4 item_revenue: net of line discount
+        cast(line_revenue as numeric)            as line_revenue,
+        -- gross; the gap to line_revenue is a known reconciliation reason
+        cast(unit_price * quantity as numeric)   as gross_line_amount,
 
         -- timestamps
         loaded_at

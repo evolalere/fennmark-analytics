@@ -48,8 +48,10 @@ final as (
         order_items.line_revenue,
         products.cost_price                                    as unit_cost,
         products.cost_price * order_items.quantity             as cost_amount,
-        order_items.line_revenue
-            - products.cost_price * order_items.quantity       as margin_amount
+        (
+            order_items.line_revenue
+            - products.cost_price * order_items.quantity
+        )                                                      as margin_amount
 
     from order_items
     inner join orders

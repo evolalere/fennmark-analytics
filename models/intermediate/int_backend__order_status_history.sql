@@ -20,13 +20,13 @@ ranked as (
         -- tiebreak: 160 orders have placed and paid at the same instant (i3b, i3c);
         -- every legal transition goes from a lower rank to a higher one
         case status
-            when 'placed'    then 1
-            when 'paid'      then 2
-            when 'shipped'   then 3
+            when 'placed' then 1
+            when 'paid' then 2
+            when 'shipped' then 3
             when 'delivered' then 4
             when 'cancelled' then 5
-            when 'returned'  then 6
-            when 'refunded'  then 7
+            when 'returned' then 6
+            when 'refunded' then 7
         end                                                    as status_rank
     from events
 
@@ -59,14 +59,14 @@ final as (
         status,
         reason,
         case
-            when previous_status is null         then status = 'placed'
-            when previous_status = 'placed'      then status in ('paid', 'cancelled')
-            when previous_status = 'paid'        then status in ('shipped', 'cancelled')
-            when previous_status = 'shipped'     then status = 'delivered'
-            when previous_status = 'delivered'   then status = 'returned'
-            when previous_status = 'cancelled'   then status = 'refunded' and has_paid_event
-            when previous_status = 'returned'    then status = 'refunded'
-            else false                           -- refunded is terminal
+            when previous_status is null then status = 'placed'
+            when previous_status = 'placed' then status in ('paid', 'cancelled')
+            when previous_status = 'paid' then status in ('shipped', 'cancelled')
+            when previous_status = 'shipped' then status = 'delivered'
+            when previous_status = 'delivered' then status = 'returned'
+            when previous_status = 'cancelled' then status = 'refunded' and has_paid_event
+            when previous_status = 'returned' then status = 'refunded'
+            else false  -- refunded is terminal
         end                                                    as is_legal_transition,
 
         -- validity: half-open interval [valid_from, valid_to)
@@ -74,7 +74,7 @@ final as (
         next_event_at                                          as valid_to,
         next_event_at is null                                  as is_current,
         timestamp_diff(event_at, previous_event_at, minute) / 60
-                                                               as hours_since_previous_status,
+            as hours_since_previous_status,
 
         -- lateness (week 9 reads these)
         loaded_at,

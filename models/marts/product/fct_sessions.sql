@@ -31,11 +31,12 @@ final as (
         -- keys
         sessions.session_key,
         sessions.user_pseudo_id,
-        customers.customer_id,                                 -- null: cookie never became a customer
+        -- null: cookie never became a customer
+        customers.customer_id,
 
         -- when
         sessions.session_date,
-        date_trunc(sessions.session_date, week(monday))        as session_week,
+        date_trunc(sessions.session_date, week (monday))        as session_week,
         sessions.session_start_at,
         sessions.session_end_at,
         sessions.session_duration_seconds,
@@ -76,8 +77,10 @@ final as (
         sessions.has_session_start_event,
         customers.customer_id is not null                      as is_known_customer,
         sessions.transaction_count > 0                         as has_identified_purchase,
-        sessions.has_begin_checkout
-            and not sessions.has_purchase                      as is_abandoned_checkout
+        (
+            sessions.has_begin_checkout
+            and not sessions.has_purchase
+        )                                                      as is_abandoned_checkout
 
     from sessions
     left join customers

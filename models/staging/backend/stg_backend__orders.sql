@@ -19,7 +19,8 @@ renamed as (
         channel,
         payment_method,
         currency,
-        coalesce(shipping_country, ship_country)         as shipping_country,  -- column renamed 2021-01-01
+        -- column renamed 2021-01-01
+        coalesce(shipping_country, ship_country)         as shipping_country,
 
         -- money (float64 in raw -> numeric)
         cast(gross_revenue as numeric)                   as gross_revenue,

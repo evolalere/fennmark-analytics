@@ -13,7 +13,8 @@ renamed as (
         customer_id,
 
         -- attributes
-        score,                                        -- 0-10; null when unanswered. promoter/passive/detractor bands belong to fct_nps
+        -- 0-10; null when unanswered. promoter/passive/detractor bands belong to fct_nps
+        score,
         verbatim,
 
         -- flags

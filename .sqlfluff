@@ -1,0 +1,41 @@
+# SQLFluff configuration (week 11). The rules follow the style chosen in week 5
+# (docs/dbt_notes.md): lowercase everything, 4-space indent, trailing commas, explicit aliases.
+
+[sqlfluff]
+templater = dbt
+dialect = bigquery
+max_line_length = 100
+# ST06 wants plain columns before calculated ones. This project orders select lists by
+# meaning (keys, dates, measures, flags), so the rule is switched off.
+exclude_rules = ST06
+
+[sqlfluff:templater:dbt]
+project_dir = ./
+
+[sqlfluff:indentation]
+indent_unit = space
+tab_space_size = 4
+# allows:  where a          instead of requiring:  where
+#              and b                                    a
+#                                                       and b
+implicit_indents = allow
+
+# Aliases are aligned by hand at a fixed column. SQLFluff can only enforce the tightest
+# possible alignment, so the spacing before "as" is left unchecked (decisions.md, week 11).
+[sqlfluff:layout:type:alias_expression]
+spacing_before = any
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.identifiers]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.literals]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.types]
+extended_capitalisation_policy = lower

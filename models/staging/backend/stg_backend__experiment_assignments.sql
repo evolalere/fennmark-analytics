@@ -9,11 +9,12 @@ renamed as (
     select
         -- surrogate key: raw has no natural key; one row per user x experiment
         {{ dbt_utils.generate_surrogate_key(['experiment_id', 'user_pseudo_id']) }}
-                                                      as experiment_assignment_id,
+            as experiment_assignment_id,
 
         -- grain
         experiment_id,
-        user_pseudo_id,                               -- ga4 cookie; joins to customers.user_pseudo_id for users who bought
+        -- ga4 cookie; joins to customers.user_pseudo_id for users who bought
+        user_pseudo_id,
 
         -- attributes
         variant,

@@ -25,7 +25,7 @@ source as (
     select *
     from {{ source('ga4', 'events') }}
     where _table_suffix between '{{ first_date | replace("-", "") }}'
-                            and '{{ var("ga4_end_date") | replace("-", "") }}'
+        and '{{ var("ga4_end_date") | replace("-", "") }}'
 
 ),
 
@@ -56,7 +56,7 @@ renamed as (
             'ga_session_id', 'engagement_time_msec', 'page_location'
         ]) }}                                                      as event_key,
         {{ dbt_utils.generate_surrogate_key(['user_pseudo_id', 'ga_session_id']) }}
-                                                                   as session_key,
+            as session_key,
         user_pseudo_id,
         ga_session_id,
         ga_session_number,
@@ -89,8 +89,8 @@ renamed as (
         -- device and geo: session-level attributes
         device.category                                            as device_category,
         device.operating_system                                    as device_os,
-        device.web_info.browser                                    as browser,
-        geo.country                                                as country,
+        device.web_info.browser,
+        geo.country,
 
         -- first-touch acquisition: user-level, not session-level (docs/ga4_notes.md)
         traffic_source.source                                      as first_touch_source,

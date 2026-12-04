@@ -1,0 +1,5 @@
+# Development and CI tools. dbt itself is pinned in requirements.txt.
+# Keep the sqlfluff version equal to "rev:" in .pre-commit-config.yaml.
+sqlfluff==4.5.0
+sqlfluff-templater-dbt==4.5.0
+pre-commit>=4.0,<5.0

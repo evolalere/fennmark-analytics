@@ -39,7 +39,7 @@ activity as (
         orders.customer_id,
         first_orders.cohort_week,
         div(date_diff(orders.order_week, first_orders.cohort_week, day), 7)
-                                                               as weeks_since_first_order
+            as weeks_since_first_order
     from orders
     inner join first_orders
         on orders.customer_id = first_orders.customer_id
@@ -63,18 +63,19 @@ final as (
         {{ dbt_utils.generate_surrogate_key([
             'counted.cohort_week', 'counted.weeks_since_first_order'
         ]) }}
-                                                               as cohort_period_id,
+            as cohort_period_id,
         counted.cohort_week,
         counted.weeks_since_first_order,
         cohort_sizes.cohort_size,
         counted.active_customers,
 
         -- the whole 7-day period lies inside the reporting period, so the cell can be compared
-        date_add(
-            counted.cohort_week, interval (counted.weeks_since_first_order + 1) * 7 - 1 day
-        )   <= date '{{ var("reporting_end_date") }}'
+        (
+            date_add(
+                counted.cohort_week, interval (counted.weeks_since_first_order + 1) * 7 - 1 day
+            ) <= date '{{ var("reporting_end_date") }}'
             and counted.cohort_week >= date '{{ var("reporting_start_date") }}'
-                                                               as is_complete_period
+        )                                                         as is_complete_period
 
     from counted
     inner join cohort_sizes

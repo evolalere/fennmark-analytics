@@ -29,10 +29,12 @@ events as (
     -- guard only: no event in the sample lacks a session id (i1), but a null would
     -- still hash to a session_key and glue a user's orphan events into one fake session
     where ga_session_id is not null
-    {% if is_incremental() %}
-      and event_date >= date_sub(date '{{ window_start }}',
-                                 interval {{ var('ga4_session_buffer_days') }} day)
-    {% endif %}
+        {% if is_incremental() %}
+            and event_date >= date_sub(
+                date '{{ window_start }}',
+                interval {{ var('ga4_session_buffer_days') }} day
+            )
+        {% endif %}
 
 ),
 
@@ -59,11 +61,11 @@ aggregated as (
 
         -- attributes of the first event (session-level in ga4)
         array_agg(page_location ignore nulls order by event_at limit 1)[safe_offset(0)]
-                                                               as landing_page,
+            as landing_page,
         array_agg(device_category ignore nulls order by event_at limit 1)[safe_offset(0)]
-                                                               as device_category,
+            as device_category,
         array_agg(country ignore nulls order by event_at limit 1)[safe_offset(0)]
-                                                               as country,
+            as country,
 
         -- funnel steps reached (fct_sessions, week 8)
         countif(event_name = 'view_item') > 0                  as has_view_item,
@@ -90,8 +92,8 @@ final as (
         ga_session_number = 1                                    as is_first_session
     from aggregated
     {% if is_incremental() %}
-    -- sessions that started before window_start were read only so they could be recognised
-    where session_date >= date '{{ window_start }}'
+        -- sessions that started before window_start were read only so they could be recognised
+        where session_date >= date '{{ window_start }}'
     {% endif %}
 
 )
