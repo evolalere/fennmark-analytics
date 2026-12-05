@@ -1,0 +1,17 @@
+# Connection profile for GitHub Actions. No secret lives in this file:
+# `method: oauth` reads the credentials that the google-github-actions/auth step
+# puts in the environment. Local development keeps using ~/.dbt/profiles.yml.
+fennmark:
+  target: ci
+  outputs:
+    ci:
+      type: bigquery
+      method: oauth
+      project: fennmark-analytics
+      dataset: dbt_ci
+      location: US
+      threads: 4
+      priority: interactive
+      job_execution_timeout_seconds: 600
+      job_retries: 1
+      maximum_bytes_billed: 10000000000
