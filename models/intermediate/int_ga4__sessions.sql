@@ -15,6 +15,7 @@
 -- before window_start and ran past midnight is seen whole and can be left out
 -- (docs/dbt_notes.md, week 9).
 
+{%- set window_start = var('ga4_start_date') -%}
 {%- if is_incremental() -%}
     {%- set window_start = lookback_start_date(
             'session_date', var('ga4_lookback_days') + var('ga4_session_buffer_days')) -%}
@@ -29,12 +30,12 @@ events as (
     -- guard only: no event in the sample lacks a session id (i1), but a null would
     -- still hash to a session_key and glue a user's orphan events into one fake session
     where ga_session_id is not null
-        {% if is_incremental() %}
-            and event_date >= date_sub(
-                date '{{ window_start }}',
-                interval {{ var('ga4_session_buffer_days') }} day
-            )
-        {% endif %}
+        -- an incremental run reads from one session buffer before window_start; on a full
+        -- refresh window_start is the start of the ga4 window and this removes nothing
+        and event_date >= date_sub(
+            date '{{ window_start }}',
+            interval {{ var('ga4_session_buffer_days') }} day
+        )
 
 ),
 
@@ -91,10 +92,8 @@ final as (
         timestamp_diff(session_end_at, session_start_at, second) as session_duration_seconds,
         ga_session_number = 1                                    as is_first_session
     from aggregated
-    {% if is_incremental() %}
-        -- sessions that started before window_start were read only so they could be recognised
-        where session_date >= date '{{ window_start }}'
-    {% endif %}
+    -- sessions that started before window_start were read only so they could be recognised
+    where session_date >= date '{{ window_start }}'
 
 )
 
