@@ -487,3 +487,20 @@ Hooks (pre-commit 4.7.0), run on staged files at every commit:
 - Tested: a commit with `FROM` in dim_customers.sql was refused (CP01, line 9); after
   `sqlfluff fix` the commit passed all seven hooks.
 - Hooks can be skipped with `--no-verify`; the same lint runs in CI, where it cannot.
+
+## CI checks (week 11)
+
+| Check | What | Expected | Actual | Note |
+|---|---|---|---|---|
+| b1 | CI build from scratch: result; nodes; seconds | PASS=261 WARN=1; 262; n/a | PASS=261 WARN=1; 262; 102.17 | Same result as dev; dev takes 181 s |
+| b2 | Second step, incremental models only | 2 models and their tests pass | PASS=19 (2 models, 17 tests), 25.86 s | Runs the is_incremental() branches a full refresh skips |
+| c1 | CI cost: GiB per day; jobs; runs | about 7 GiB per run | 22.67; 964; 3 runs = 7.56 GiB and 321 jobs per run | 13 runs fit in the 100 GiB daily quota; dev build is 4.44 GiB |
+| c2 | Datasets created by CI | six dbt_ci_* datasets | staging, intermediate, marts, seeds, snapshots, dbt_test__audit | All created 2026-12-05 22:30 UTC by the service account |
+| c3 | fct_orders in dev and CI: orders; cancelled; refunded | equal | 5,458; 428; 456 in both | Same code and raw data give the same mart on another machine |
+| r9 | Sessions after the lint fix, full refresh | Week 9 baseline | 360,129; 4,295,584 events; 4,848 with purchase | Always-on filters remove nothing on a full rebuild |
+
+Finding: the first CI run failed lint on int_ga4__sessions and the second passed with no code
+change. The lint result depended on whether the model's table existed: with no table,
+is_incremental() is false, the `{% if %}` block renders empty and sqlfluff expects a different
+indent. Fixed by removing Jinja blocks around SQL: window_start defaults to ga4_start_date and
+both filters always apply.
