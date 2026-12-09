@@ -6,9 +6,7 @@ End-to-end analytics for a direct-to-consumer merchandise and apparel brand: Goo
 e-commerce sample joined to a generated, deliberately messy order backend, modelled with dbt on
 BigQuery, tested, and reconciled source against source.
 
-**Status:** Phase 3, week 10 of 16: unit tests, contracts and business-rule tests. A full build is PASS=261 WARN=1.
-The one warning is deliberate: five refunds planted on orders that were never cancelled or returned,
-kept visible by a test that warns on them and fails on a sixth.
+**Status:** Phase 3 complete, week 11 of 16: every pull request is linted and built from scratch in CI before it can merge.
 
 **Stack:** BigQuery, dbt 1.12, Python (pandas, Faker), GitHub Actions, Tableau Public
 

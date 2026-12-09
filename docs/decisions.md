@@ -3,6 +3,21 @@
 A short log of design decisions that changed the project's direction. One entry per decision:
 context, decision, consequence. Newest at the top.
 
+## 2026-12-09 · main changes only through pull requests that pass lint and a from-scratch build (week 11)
+
+**Context.** Until now correctness was proven on one laptop. A from-scratch build costs 7.56 GiB
+against a 100 GiB daily quota. Style was kept by hand.
+
+**Decision.** GitHub Actions lints and builds every pull request into dbt_ci_* with a
+least-privilege service account; the incremental models run twice. main is protected by a
+ruleset requiring both checks, with no bypass. sqlfluff enforces the week 5 style except alias
+alignment. pre-commit runs the lint locally, lint-only. One fixed CI dataset.
+
+**Consequence.** Every change costs one CI run and about 4 minutes; 13 runs fit in a day. A
+failing unit test, contract or data test cannot reach main. Alias alignment is not
+machine-checked. The service-account key is long-lived and must be rotated by hand. Slim CI and
+keyless sign-in are open issues.
+
 ## 2026-12-02 · Three kinds of test; a known data problem warns instead of being hidden (week 10)
 
 **Context.** 223 data tests all check built rows. Two plausible logic changes passed every one of
