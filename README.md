@@ -1,5 +1,7 @@
 # Fennmark Analytics
 
+[![CI](https://github.com/evolalere/fennmark-analytics/actions/workflows/ci.yml/badge.svg?event=pull_request)](https://github.com/evolalere/fennmark-analytics/actions/workflows/ci.yml)
+
 End-to-end analytics for a direct-to-consumer merchandise and apparel brand: Google's public GA4
 e-commerce sample joined to a generated, deliberately messy order backend, modelled with dbt on
 BigQuery, tested, and reconciled source against source.
