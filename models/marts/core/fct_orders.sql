@@ -126,7 +126,8 @@ joined as (
         reconciliation.revenue_delta_reason,
 
         -- flags
-        milestones.cancelled_at is not null                    as is_cancelled,
+        --milestones.cancelled_at is not null                    as is_cancelled,
+        milestones.current_status = 'cancelled'                as is_cancelled,        
         milestones.delivered_at is not null                    as is_delivered,
         milestones.returned_at is not null                     as is_returned,
         orders.discount_amount > 0                             as has_discount,
