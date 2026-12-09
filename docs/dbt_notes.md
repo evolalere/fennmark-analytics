@@ -504,3 +504,32 @@ change. The lint result depended on whether the model's table existed: with no t
 is_incremental() is false, the `{% if %}` block renders empty and sqlfluff expects a different
 indent. Fixed by removing Jinja blocks around SQL: window_start defaults to ga4_start_date and
 both filters always apply.
+
+## CI and linting strategy (week 11)
+
+- **What runs, and when.** Every pull request to main runs two jobs. lint: sqlfluff over models/
+  and tests/. build: dbt build --full-refresh into dbt_ci_*, then the two incremental models a
+  second time so their is_incremental() branches are compiled and run. main accepts only pull
+  requests with both checks green (ruleset protect-main, no bypass).
+- **Result.** CI reproduces the dev build: PASS=261 WARN=1, 262 nodes; fct_orders equal in dev
+  and CI (c3).
+- **Cost.** 7.56 GiB per run (c1) against 4.44 GiB in dev, because CI reads all 92 shards. About
+  3 minutes for build and 1 for lint. The 100 GiB daily quota allows 13 runs.
+- **Identity.** Service account dbt-ci: BigQuery User on the project, Data Viewer on fm_raw. It
+  owns the datasets it creates and can write nowhere else. Key in GitHub Secrets; keyless sign-in
+  (Workload Identity Federation) is the better design and is a follow-up issue.
+- **One CI dataset, not one per pull request.** One contributor, one open pull request; a
+  concurrency group makes runs queue. Every run is a full refresh, so nothing carries over.
+- **Lint rules.** dbt templater, BigQuery dialect, lowercase, 4 spaces, 100 columns. Excluded:
+  ST06 (columns are ordered by meaning). Not checked: spacing before "as" (aliases are aligned by
+  hand; sqlfluff can only enforce the tightest alignment). First lint: 112 violations in 25 of
+  31 files.
+- **Hooks.** pre-commit runs the same lint on staged files, plus whitespace, YAML and private-key
+  checks. Hooks can be skipped with --no-verify; CI cannot.
+- **Seen failing.** Pull request 24 carried a commit with an upper-case keyword and week 10's
+  bug 2, made with --no-verify: lint red (CP01), build red (unit test
+  fct_orders_cancelled_means_ever_cancelled, PASS=189 ERROR=1 SKIP=72). Reverted, green, merged.
+- **Lint must not depend on warehouse state.** SQL inside `{% if is_incremental() %}` linted
+  differently with and without the table. Filters now always apply, with a default start date.
+- **Not done.** Slim CI (state:modified+ with deferral to a prod build): a documentation change
+  rebuilds everything at full cost. Open as an issue.
