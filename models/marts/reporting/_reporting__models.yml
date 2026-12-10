@@ -1,0 +1,187 @@
+version: 2
+
+models:
+  - name: rpt_funnel_by_device
+    description: >
+      Dashboard extract. The view-to-purchase funnel by device category in chart shape:
+      one row per device_category x step_number (4 steps), from fct_sessions. Counts only;
+      a rate is sum(sessions_closed) / sum(viewed_sessions) or / sum(previous_step_sessions).
+      sessions_closed understates progress past the view step: 38% of purchase sessions have
+      no add_to_cart event (week 8, m11c).
+    config:
+      contract:
+        enforced: true
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [device_category, step_number]
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "sessions_closed <= previous_step_sessions"
+    columns:
+      - name: device_category
+        data_type: string
+        constraints:
+          - type: not_null
+        data_tests: [not_null]
+      - name: step_number
+        description: 1 viewed item, 2 added to cart, 3 began checkout, 4 purchased.
+        data_type: int64
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4]
+                quote: false
+      - name: step_name
+        data_type: string
+      - name: sessions_closed
+        description: Sessions that reached this step and every step before it (closed funnel).
+        data_type: int64
+      - name: sessions_open
+        description: Sessions in which this step happened at all (open funnel).
+        data_type: int64
+      - name: previous_step_sessions
+        description: sessions_closed of the step before; for step 1, all sessions of the device.
+        data_type: int64
+      - name: viewed_sessions
+        description: sessions_closed of step 1, repeated on every row of the device.
+        data_type: int64
+      - name: device_sessions
+        description: All sessions of the device, repeated on every row.
+        data_type: int64
+
+  - name: rpt_orders_weekly_by_channel
+    description: >
+      Dashboard extract. One row per order_week x channel for orders placed in the reporting
+      period, from fct_orders and fct_returns. Counts and amounts only: cancellation rate is
+      orders_cancelled / orders_placed, return rate is orders_with_return_request /
+      orders_delivered. Amounts leave out the orders recorded in another currency.
+    config:
+      contract:
+        enforced: true
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [order_week, channel]
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "orders_cancelled <= orders_placed"
+    columns:
+      - name: order_week
+        description: Monday of the week the order was placed.
+        data_type: date
+        constraints:
+          - type: not_null
+        data_tests: [not_null]
+      - name: channel
+        data_type: string
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['web', 'app', 'phone']
+      - name: orders_placed
+        data_type: int64
+      - name: orders_cancelled
+        data_type: int64
+      - name: orders_delivered
+        data_type: int64
+      - name: orders_with_return_request
+        description: Orders with at least one return request, accepted or not.
+        data_type: int64
+      - name: orders_ga4_missed
+        description: Orders with no GA4 purchase event (reconciliation_category = backend_only).
+        data_type: int64
+      - name: net_revenue_usd
+        description: Net revenue of orders that were not cancelled.
+        data_type: numeric
+      - name: refunded_usd
+        data_type: numeric
+
+  - name: rpt_cohorts
+    description: >
+      Dashboard extract. Both cohort models in one table: one row per cohort_type x cohort_week
+      x weeks_since_first. Only cells whose whole week lies inside the reporting period, and a
+      cell with nobody active is a row with active_count = 0. The rate is
+      sum(active_count) / sum(cohort_size).
+    config:
+      contract:
+        enforced: true
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [cohort_type, cohort_week, weeks_since_first]
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "active_count <= cohort_size"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "active_count = cohort_size"
+          config:
+            where: "weeks_since_first = 0"
+    columns:
+      - name: cohort_type
+        description: repeat_purchase (customers, by first order) or visitor_retention (cookies, by first session).
+        data_type: string
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['repeat_purchase', 'visitor_retention']
+      - name: cohort_week
+        data_type: date
+        constraints:
+          - type: not_null
+        data_tests: [not_null]
+      - name: weeks_since_first
+        data_type: int64
+        constraints:
+          - type: not_null
+      - name: cohort_size
+        data_type: int64
+      - name: active_count
+        description: Members of the cohort active in that week; 0 when nobody was.
+        data_type: int64
+
+  - name: rpt_reconciliation
+    description: >
+      Dashboard extract. One row per source_system x reconciliation_detail, from
+      int_reconciliation__ga4_vs_backend. A matched purchase is counted on both sides, each
+      with the revenue that side recorded (GA4 header purchase_revenue, backend gross
+      revenue). All orders, not only the reporting period, so the figures tie to check i8.
+    config:
+      contract:
+        enforced: true
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [source_system, reconciliation_detail]
+    columns:
+      - name: source_system
+        data_type: string
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['GA4', 'Backend']
+      - name: reconciliation_category
+        data_type: string
+      - name: reconciliation_detail
+        data_type: string
+        constraints:
+          - type: not_null
+        data_tests: [not_null]
+      - name: purchases
+        data_type: int64
+      - name: revenue_as_recorded
+        description: Sum as each system recorded it; the 20 orders in another currency are not converted.
+        data_type: numeric
