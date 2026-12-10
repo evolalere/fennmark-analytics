@@ -1,0 +1,13 @@
+device_category,step_number,step_name,sessions_closed,sessions_open,previous_step_sessions,viewed_sessions,device_sessions
+desktop,1,Viewed item,44819,44819,208942,44819,208942
+desktop,2,Added to cart,8780,8790,44819,44819,208942
+desktop,3,Began checkout,3425,6392,8780,44819,208942
+desktop,4,Purchased,1606,2749,3425,44819,208942
+mobile,1,Viewed item,30501,30501,143185,30501,143185
+mobile,2,Added to cart,6072,6077,30501,30501,143185
+mobile,3,Began checkout,2404,4474,6072,30501,143185
+mobile,4,Purchased,1180,1995,2404,30501,143185
+tablet,1,Viewed item,1700,1700,8002,1700,8002
+tablet,2,Added to cart,321,321,1700,1700,8002
+tablet,3,Began checkout,130,240,321,1700,8002
+tablet,4,Purchased,62,104,130,1700,8002

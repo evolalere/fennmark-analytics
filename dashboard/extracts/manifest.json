@@ -1,0 +1,53 @@
+{
+  "rpt_funnel_by_device": {
+    "rows": 12,
+    "columns": [
+      "device_category",
+      "step_number",
+      "step_name",
+      "sessions_closed",
+      "sessions_open",
+      "previous_step_sessions",
+      "viewed_sessions",
+      "device_sessions"
+    ],
+    "sha256": "a92bc8b6971840891a2c3aac0df56a159a2c2c2d5ebc440b314b0220a50ca360"
+  },
+  "rpt_orders_weekly_by_channel": {
+    "rows": 38,
+    "columns": [
+      "order_week",
+      "channel",
+      "orders_placed",
+      "orders_cancelled",
+      "orders_delivered",
+      "orders_with_return_request",
+      "orders_ga4_missed",
+      "net_revenue_usd",
+      "refunded_usd"
+    ],
+    "sha256": "484af7bb9d63be70f6cc7ec28c21fe67e08889360903283ecec092413ff0950b"
+  },
+  "rpt_cohorts": {
+    "rows": 182,
+    "columns": [
+      "cohort_type",
+      "cohort_week",
+      "weeks_since_first",
+      "cohort_size",
+      "active_count"
+    ],
+    "sha256": "90e4e41020662b26e6b81e6425608d9b791b917db3664e09b95024bba9dcc503"
+  },
+  "rpt_reconciliation": {
+    "rows": 6,
+    "columns": [
+      "source_system",
+      "reconciliation_category",
+      "reconciliation_detail",
+      "purchases",
+      "revenue_as_recorded"
+    ],
+    "sha256": "f08bf26a6482755e5a99540fe080372084d327e710352e74ef7217b8c6c94a89"
+  }
+}

@@ -181,6 +181,8 @@ and `dbt_dev_intermediate`. Full build 2026-11-15: 1 seed, 18 models (14 staging
 
 ## Mart checks (week 8)
 
+| # | Check | Expected | Actual | Note |
+| --- | --- | --- | --- | --- |
 | m1 | Orders; in period; in stub week; EUR; discounted | 5,458; 5,431; n/a; ~20; ≥628 | 5,458; 5,431; 0; 20; 628 | No orders on 1 Nov, so no stub order week; discounts only on GA4-seeded orders |
 | m2 | fct_orders shape | 5,458; ≤4,651 customers; 5,431 in period; 428 cancelled; 4,918 delivered; 313 returned; 456 with refund; 5 refunded while shipped | 5,458; 4,491; 5,431; 428; 4,918; 313; 456; 5; max 16 orders per customer | 160 customers have no order (m2b); 1.8 MiB per build |
 | m2b | Customers with no order; without cookie; cookie has a GA4-only purchase | 160; 0; ~160 | 160; 0; 160 | All 160 are GA4 purchasers whose only purchase got no backend order |
@@ -533,3 +535,17 @@ both filters always apply.
   differently with and without the table. Filters now always apply, with a default start date.
 - **Not done.** Slim CI (state:modified+ with deferral to a prod build): a documentation change
   rebuilds everything at full cost. Open as an issue.
+
+## Dashboard extract checks (week 12)
+
+| Check | What | Expected | Actual | Note |
+| --- | --- | --- | --- | --- |
+| d1 | Columns the rpt_ models read that do not exist | 0 rows | 0 rows | 32 columns checked |
+| d2 | rpt_funnel_by_device, closed counts by step | desktop 44,819 / 8,780 / 3,425 / 1,606; mobile 30,501 / 6,072 / 2,404 / 1,180; tablet 1,700 / 321 / 130 / 62 | same | 12 rows; equals m11 |
+| d2 | Open counts: cart / checkout / purchase | purchase 2,749 / 1,995 / 104 | desktop 8,790 / 6,392 / 2,749; mobile 6,077 / 4,474 / 1,995; tablet 321 / 240 / 104 | 11,106 checkout sessions = 6,261 abandoned + 4,845 purchased |
+| d3 | Orders placed / delivered / return requests by channel | web 4,212 / 3,807 / 291; app 743 / 670 / 52; phone 476 / 417 / 30 | same | 38 rows; return rate 7.64% / 7.76% / 7.19% |
+| d3 | Net revenue and refunds by channel | 263,229.25 / 35,521.00 / 22,983.00; refunds sum 23,236.36 | same; refunds 18,146.36 / 3,422.00 / 1,668.00 | equals m3, m4 |
+| d3 | Cancellation rate by channel | not measured; 7.8% overall | web 318 / 4,212 = 7.55%; app 57 / 743 = 7.67%; phone 50 / 476 = 10.50% | New. Phone +2.9 points on a small base; generator names no channel driver |
+| d4 | rpt_cohorts shape | 91 cells, 13 cohort weeks per type | same; members 4,168 and 259,174 | 17 repeat-purchase cells with nobody active, 0 for retention |
+| d4 | Pooled rate, weeks 1 to 4 | repeat 2.6% / n/a / n/a / 1.3%; retention 3.8% in week 1 | repeat 2.55% / 1.93% / 1.68% / 1.26%; retention 3.80% / 1.55% / 1.09% / 0.91% | equals m12 |
+| d5 | rpt_reconciliation | i8: 4,212 / 239 / 456 / 450 / 1,246 | same; GA4 339,457 on 5,357, backend 356,422 on 5,458 | matched 289,997 on both sides |
