@@ -246,3 +246,6 @@ generator/output/
 
 # the CI profile holds no secrets: it signs in through the environment (week 11)
 !ci/profiles.yml
+
+# Dashboard
+!dashboard/extracts/manifest.json

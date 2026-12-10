@@ -1,0 +1,7 @@
+source_system,reconciliation_category,reconciliation_detail,purchases,revenue_as_recorded
+Backend,backend_only,backend_only,1246,66425
+Backend,matched,matched,4212,289997
+GA4,ga4_only,ga4_only_no_backend_order,239,17643
+GA4,ga4_only,ga4_only_placeholder,450,0
+GA4,ga4_only,ga4_only_unidentified,456,31817
+GA4,matched,matched,4212,289997
